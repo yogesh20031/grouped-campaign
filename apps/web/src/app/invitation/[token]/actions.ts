@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 
-import { acceptInvitationSchema, invitationResponseResultSchema, invitationTokenSchema } from "@gc/shared";
+import {
+  acceptInvitationSchema,
+  invitationResponseResultSchema,
+  invitationTokenSchema,
+} from "@gc/shared";
 
 import { apiFetch } from "@/lib/api";
 import { requireBrand } from "@/lib/session";
@@ -29,7 +33,9 @@ export async function acceptInvitationAction(
   formData: FormData,
 ): Promise<InvitationActionState> {
   const brief = formData.get("brief");
-  const parsed = acceptInvitationSchema.safeParse({ brief: typeof brief === "string" ? brief : "" });
+  const parsed = acceptInvitationSchema.safeParse({
+    brief: typeof brief === "string" ? brief : "",
+  });
   if (!parsed.success) return { message: "Keep the brief under 2,000 characters." };
 
   const failure = await respond(token, "accept", parsed.data);

@@ -1,55 +1,63 @@
-import { Button, Card, CardContent } from "@gc/ui";
-
 import { campaignListResponseSchema } from "@gc/shared";
+import { Title } from "@gc/ui";
 
-import { createCampaignAction } from "@/app/(wizard)/onboarding/actions";
 import { apiFetch } from "@/lib/api";
 
-import { CampaignRow } from "./_components/CampaignRow";
+import { CampaignCard } from "./_components/CampaignCard";
+import { CampaignsEmptyState } from "./_components/CampaignsEmptyState";
+import { CampaignTableView } from "./_components/CampaignTableView";
+import { CreateCampaignFloatButton } from "./_components/CreateCampaignFloatButton";
+import { ListingControls } from "./_components/ListingControls";
+import { applyListing, listingSearchSchema } from "./_lib/listing";
 
-type CampaignsPageProps = { searchParams: Promise<{ error?: string }> };
+type CampaignsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function CampaignsPage({ searchParams }: CampaignsPageProps) {
-  const { error } = await searchParams;
+  const params = await searchParams;
+  const search = listingSearchSchema.parse(params);
   const result = await apiFetch("/campaigns", { schema: campaignListResponseSchema });
   const campaigns = result.ok ? result.data.campaigns : [];
+  const shown = applyListing(campaigns, search);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Campaigns</h1>
-          <p className="text-muted-foreground text-sm">Create and manage your UGC campaigns.</p>
-        </div>
-        <form action={createCampaignAction}>
-          <Button type="submit" dataTestId="create-campaign-button">
-            Create Campaign
-          </Button>
-        </form>
-      </div>
+    <div className="space-y-6 pb-24">
+      <Title variant="page" title="Campaigns" description="Manage your campaigns." />
 
-      {(error === "create" || !result.ok) && (
+      {(params.error === "create" || !result.ok) && (
         <p className="text-destructive text-sm" role="alert">
-          {result.ok ? "We couldn't start a new campaign. Please try again." : result.message}
+          {result.ok
+            ? "We couldn't start a new campaign. Please try again."
+            : "Failed to load campaigns. Please try again."}
         </p>
       )}
 
-      {campaigns.length > 0 ? (
-        <ul className="space-y-3" aria-label="Your campaigns">
-          {campaigns.map((campaign) => (
-            <CampaignRow key={campaign.id} campaign={campaign} />
-          ))}
-        </ul>
-      ) : (
-        <Card>
-          <CardContent className="space-y-1 p-10 text-center">
-            <p className="font-medium">No campaigns yet</p>
-            <p className="text-muted-foreground text-sm">
-              Create your first campaign to start working with creators.
+      {result.ok && campaigns.length === 0 && <CampaignsEmptyState />}
+
+      {campaigns.length > 0 && (
+        <>
+          <ListingControls search={search} />
+          {shown.length === 0 && (
+            <p className="text-muted-foreground py-10 text-center text-sm">
+              No campaigns match “{search.name}”.
             </p>
-          </CardContent>
-        </Card>
+          )}
+          {shown.length > 0 && search.view === "list" && <CampaignTableView campaigns={shown} />}
+          {shown.length > 0 && search.view === "grid" && (
+            <ul
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+              aria-label="Your campaigns"
+            >
+              {shown.map((campaign) => (
+                <li key={campaign.id}>
+                  <CampaignCard campaign={campaign} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
+
+      <CreateCampaignFloatButton />
     </div>
   );
 }

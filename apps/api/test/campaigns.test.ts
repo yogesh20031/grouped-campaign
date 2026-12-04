@@ -246,3 +246,51 @@ describe("lists", () => {
     expect(travel.body.creators.map((creator: { displayName: string }) => creator.displayName)).toEqual(["Aisha"]);
   });
 });
+
+describe("list and overview", () => {
+  it("lists campaigns with what the cards show", async () => {
+    const { id } = await createFilledDraft(app, organizer, { creatorIds: [maya, leo] });
+    await call(app, "POST", `/campaigns/${id}/publish`, organizer, validPublish());
+
+    const { body } = await call(app, "GET", "/campaigns", organizer);
+    expect(body.campaigns[0]).toMatchObject({
+      id,
+      status: "ACTIVE",
+      campaignType: "UGC",
+      creatorCount: 2,
+      videoCount: 0,
+      creators: [
+        { name: "Maya", avatarUrl: null },
+        { name: "Leo", avatarUrl: null },
+      ],
+      endedAt: "2027-01-31T00:00:00.000Z",
+    });
+    expect(body.campaigns[0].startDate).not.toBeNull();
+  });
+
+  it("has no videos before creators upload", async () => {
+    const { id } = await createFilledDraft(app, organizer, { creatorIds: [maya] });
+    const { status, body } = await call(app, "GET", `/campaigns/${id}/videos`, organizer);
+    expect(status).toBe(200);
+    expect(body.videos).toEqual([]);
+  });
+
+  it("deletes a draft but not a published campaign", async () => {
+    const draft = await createFilledDraft(app, organizer, { creatorIds: [maya] });
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/v1/campaigns/${draft.id}`,
+      headers: { authorization: `Bearer ${organizer}` },
+    });
+    expect(removed.statusCode).toBe(204);
+
+    const published = await createFilledDraft(app, organizer, { creatorIds: [maya] });
+    await call(app, "POST", `/campaigns/${published.id}/publish`, organizer, validPublish());
+    const refused = await app.inject({
+      method: "DELETE",
+      url: `/v1/campaigns/${published.id}`,
+      headers: { authorization: `Bearer ${organizer}` },
+    });
+    expect(refused.statusCode).toBe(403);
+  });
+});

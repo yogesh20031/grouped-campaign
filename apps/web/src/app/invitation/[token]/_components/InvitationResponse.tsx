@@ -47,7 +47,13 @@ export function InvitationResponse({ token }: { token: string }) {
         </Button>
       </form>
       <form action={declineAction}>
-        <Button type="submit" variant="ghost" className="w-full" disabled={isBusy} dataTestId="decline-invitation">
+        <Button
+          type="submit"
+          variant="ghost"
+          className="w-full"
+          disabled={isBusy}
+          dataTestId="decline-invitation"
+        >
           Decline
         </Button>
       </form>

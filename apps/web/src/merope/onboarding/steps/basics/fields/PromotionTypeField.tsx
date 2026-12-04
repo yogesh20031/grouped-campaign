@@ -4,7 +4,10 @@ import { CampaignPromotionType, PROMOTION_TYPES } from "@gc/shared";
 import type { BasicsStepInput } from "@gc/shared";
 import { SelectCard } from "@gc/ui";
 
-import { campaignProductMapping, productIconMap } from "@/merope/onboarding/campaign-basics/constants";
+import {
+  campaignProductMapping,
+  productIconMap,
+} from "@/merope/onboarding/campaign-basics/constants";
 import { FillDetailsBadge } from "@/merope/onboarding/campaign-basics/fill-details-badge";
 
 import { UrlPromotionModal } from "./UrlPromotionModal";
@@ -49,7 +52,8 @@ export const PromotionTypeField = ({ basics, onChange }: PromotionTypeFieldProps
         if (!product || !Icon) return null;
 
         const isSelected = key === selectedType;
-        const showMissingDetailsWarning = isSelected && isDetailsMissing(key, basics.promotionDetails);
+        const showMissingDetailsWarning =
+          isSelected && isDetailsMissing(key, basics.promotionDetails);
         const card = (
           <div className="relative">
             <SelectCard
@@ -74,7 +78,9 @@ export const PromotionTypeField = ({ basics, onChange }: PromotionTypeFieldProps
             kind={MODAL_KIND[key]}
             trigger={card}
             value={isSelected ? basics.promotionDetails : null}
-            onChange={(promotionDetails) => onChange({ campaignPromotionType: key, promotionDetails })}
+            onChange={(promotionDetails) =>
+              onChange({ campaignPromotionType: key, promotionDetails })
+            }
           />
         );
       })}

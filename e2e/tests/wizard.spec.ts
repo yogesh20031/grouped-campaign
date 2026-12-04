@@ -121,6 +121,51 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
 
   await page.goto(invitationPath);
   await expect(page.getByTestId("invitation-closed")).toHaveText("This invite has been accepted.");
+
+  // Both brands open the overview from the card and see the same creators and brands.
+  await page.goto("/campaigns");
+  await page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" }).getByText("Creators").click();
+  await expect(page).toHaveURL(/\/campaigns\/overview\/[0-9a-f-]+$/);
+  await expect(page.getByRole("heading", { name: "Saturday on Main Street" })).toBeVisible();
+  await expect(page.getByTestId("video-review-empty")).toBeVisible();
+  await expect(page.getByTestId("campaign-budget-total")).toHaveText("$100");
+
+  await page.getByTestId("overview-tab-creators").click();
+  await expect(page).toHaveURL(/\/creators$/);
+  await expect(page.getByTestId(`creator-row-${creatorName}`)).toContainText("Pending");
+
+  await page.getByTestId("overview-tab-content").click();
+  await expect(page.getByTestId("content-empty")).toContainText("No campaign videos yet");
+
+  await page.getByTestId("overview-tab-brands").click();
+  const bloomRow = page.getByTestId("brand-row-Bloom Florist");
+  await expect(bloomRow).toContainText("Joined");
+  await expect(bloomRow).toContainText("$30");
+  await expect(bloomRow).toContainText("Show our peonies on the counter.");
+});
+
+test("a brand can switch the list view, search and delete a draft", async ({ page }) => {
+  await signUpBrand(page);
+  await createDraft(page);
+  await page.goto("/campaigns");
+
+  const card = page.getByRole("listitem").filter({ hasText: "Untitled Campaign" });
+  await card.hover();
+  await card.getByRole("button", { name: "Campaign actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(page.getByText("Are you sure you want to delete this campaign?")).toBeVisible();
+  await page.getByTestId("confirm-delete-campaign").click();
+  await expect(page.getByTestId("campaigns-empty")).toBeVisible();
+
+  await page.getByTestId("empty-create-campaign").click();
+  await page.waitForURL(/\/basics$/);
+  await page.goto("/campaigns");
+  await page.getByTestId("campaign-view-list").click();
+  await expect(page).toHaveURL(/view=list/);
+  await expect(page.getByRole("columnheader", { name: "Videos" })).toBeVisible();
+
+  await page.getByTestId("campaign-search").fill("nothing like this");
+  await expect(page.getByText("No campaigns match “nothing like this”.")).toBeVisible();
 });
 
 test("a normal UGC campaign has no Invite Brands step and lists missing fields before launch", async ({ page }) => {
@@ -140,7 +185,8 @@ test("a normal UGC campaign has no Invite Brands step and lists missing fields b
 
   await page.getByTestId("wizard-save-exit").click();
   await page.waitForURL(/\/campaigns$/);
-  await expect(page.getByText("Untitled campaign")).toBeVisible();
+  await expect(page.getByText("Untitled Campaign").first()).toBeVisible();
+  await expect(page.getByText("Draft").first()).toBeVisible();
 });
 
 test("invite brands checks each email before saving", async ({ page }) => {

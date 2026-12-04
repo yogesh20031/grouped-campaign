@@ -9,6 +9,7 @@ import {
   Prisma,
   RewardPaymentType,
   UserRole,
+  VideoReviewAction,
 } from "@gc/db";
 import {
   basicsStepSchema,
@@ -20,7 +21,7 @@ import {
   videoPreferencesStepSchema,
   WIZARD_STEPS,
 } from "@gc/shared";
-import type { CampaignSummary } from "@gc/shared";
+import type { CampaignSummary, CampaignVideoStatus, CampaignVideoView } from "@gc/shared";
 
 import { invitationEmail } from "../lib/emails";
 import { AppError, conflict } from "../lib/errors";
@@ -40,6 +41,14 @@ const idParams = z.object({ id: z.uuid() });
 
 const validation = (message: string, fields: Record<string, string> = {}) =>
   new AppError(400, "VALIDATION", message, fields);
+
+const CARD_CREATOR_AVATARS = 5;
+
+const reviewStatus = (action: VideoReviewAction | undefined): CampaignVideoStatus => {
+  if (action === VideoReviewAction.ACCEPTED || action === VideoReviewAction.PAYMENT_COMPLETED) return "APPROVED";
+  if (action === VideoReviewAction.REVISION) return "REVISION";
+  return "PENDING";
+};
 
 type CampaignRouteOptions = { mailer: Mailer; webUrl: string };
 
@@ -71,7 +80,19 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
     const { business } = await requireBusiness(request);
     const memberships = await prisma.campaignBrand.findMany({
       where: { businessId: business.id },
-      include: { campaign: { include: { _count: { select: { creators: true } }, brands: true } } },
+      include: {
+        campaign: {
+          include: {
+            _count: { select: { creators: true, videos: true } },
+            brands: true,
+            creators: {
+              orderBy: { createdAt: "asc" },
+              take: CARD_CREATOR_AVATARS,
+              include: { creator: { include: { creatorProfile: true } } },
+            },
+          },
+        },
+      },
       orderBy: { campaign: { updatedAt: "desc" } },
     });
     return {
@@ -79,6 +100,7 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
         id: campaign.id,
         name: campaign.name,
         status: campaign.status,
+        campaignType: campaign.campaignType,
         isGrouped: campaign.isGrouped,
         role,
         totalFeeCents: campaign.totalFeeCents,
@@ -87,9 +109,60 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
           (brand) =>
             brand.status === CampaignBrandStatus.ACCEPTED || brand.status === CampaignBrandStatus.INVITED,
         ).length,
+        videoCount: campaign._count.videos,
+        creators: campaign.creators.map(({ creator }) => ({
+          name: creator.creatorProfile?.displayName ?? creator.fullName,
+          avatarUrl: creator.creatorProfile?.avatarUrl ?? null,
+        })),
+        startDate: (campaign.startDate ?? campaign.publishedAt)?.toISOString() ?? null,
+        endedAt: campaign.endedAt?.toISOString() ?? null,
+        createdAt: campaign.createdAt.toISOString(),
         updatedAt: campaign.updatedAt.toISOString(),
       })),
     };
+  });
+
+  app.get("/campaigns/:id/videos", async (request): Promise<{ videos: CampaignVideoView[] }> => {
+    const { business } = await requireBusiness(request);
+    const { id } = idParams.parse(request.params);
+    const { membership } = await requireCampaignMember(id, business.id);
+
+    const videos = await prisma.campaignVideo.findMany({
+      where: { campaignId: id, currentVersion: { gt: 0 } },
+      orderBy: { createdAt: "desc" },
+      include: {
+        campaignCreator: { include: { creator: { include: { creatorProfile: true } } } },
+        versions: { orderBy: { version: "desc" }, take: 1 },
+        reviews: { where: { campaignBrandId: membership.id }, include: { videoVersion: true } },
+      },
+    });
+
+    return {
+      videos: videos.map((video) => {
+        const latest = video.versions[0];
+        const review = video.reviews.find((item) => item.videoVersion.version === video.currentVersion);
+        const { creator } = video.campaignCreator;
+        return {
+          id: video.id,
+          creatorName: creator.creatorProfile?.displayName ?? creator.fullName,
+          creatorAvatarUrl: creator.creatorProfile?.avatarUrl ?? null,
+          fileName: latest?.fileName ?? "",
+          version: video.currentVersion,
+          status: reviewStatus(review?.action),
+          submittedAt: latest?.uploadedAt?.toISOString() ?? null,
+        };
+      }),
+    };
+  });
+
+  // Only an unpublished campaign can be deleted, and only by the brand that made it (merope does the same).
+  app.delete("/campaigns/:id", async (request, reply) => {
+    const { business } = await requireBusiness(request);
+    const { id } = idParams.parse(request.params);
+    await requireOrganizerDraft(id, business.id);
+    const deleted = await prisma.campaign.deleteMany({ where: { id, status: CampaignStatus.DRAFT } });
+    if (deleted.count === 0) throw conflict("This campaign is already published.");
+    return reply.code(204).send();
   });
 
   app.get("/campaigns/:id", async (request) => {

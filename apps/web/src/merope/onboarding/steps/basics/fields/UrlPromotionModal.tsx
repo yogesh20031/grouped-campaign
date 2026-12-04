@@ -48,7 +48,8 @@ const COPY = {
   },
   "online-service": {
     title: "Online Service Promotion",
-    description: "Promote your app and drive traffic by providing your service URL and description.",
+    description:
+      "Promote your app and drive traffic by providing your service URL and description.",
     descriptionLabel: "Service Description (Optional)",
     descriptionPlaceholder: "Describe your online service or app...",
     urlLabel: "Service URL",
@@ -70,7 +71,11 @@ export function UrlPromotionModal({ kind, trigger, value, onChange }: UrlPromoti
       <MorphingDialogTrigger className="block w-full text-left">{trigger}</MorphingDialogTrigger>
       <MorphingDialogContainer>
         <MorphingDialogContent className="relative mx-3 max-h-[90vh] w-[calc(100vw-1.5rem)] min-w-0 overflow-hidden rounded-xl shadow-xl sm:mx-0 sm:w-full sm:max-w-xl sm:rounded-2xl">
-          <MorphingDialogDescription disableLayoutAnimation variants={DIALOG_VARIANTS} className="p-4 sm:p-6">
+          <MorphingDialogDescription
+            disableLayoutAnimation
+            variants={DIALOG_VARIANTS}
+            className="p-4 sm:p-6"
+          >
             <MorphingDialogClose />
             <div className="mb-6">
               <h2 className="mb-2 text-2xl font-semibold">{copy.title}</h2>
@@ -93,9 +98,14 @@ function UrlPromotionForm({ kind, value, onChange }: Omit<UrlPromotionModalProps
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = urlPromotionSchema.safeParse({ productUrl: normalizeUrl(productUrl), productDescription });
+    const parsed = urlPromotionSchema.safeParse({
+      productUrl: normalizeUrl(productUrl),
+      productDescription,
+    });
     if (!parsed.success) {
-      setErrors({ productUrl: parsed.error.issues.find((issue) => issue.path[0] === "productUrl")?.message });
+      setErrors({
+        productUrl: parsed.error.issues.find((issue) => issue.path[0] === "productUrl")?.message,
+      });
       return;
     }
     onChange(parsed.data);
@@ -120,7 +130,9 @@ function UrlPromotionForm({ kind, value, onChange }: Omit<UrlPromotionModalProps
         }}
         onBlur={() => setProductUrl(normalizeUrl(productUrl))}
       />
-      {errors.productUrl && <FieldError dataTestId={`${kind}-url-error`}>{errors.productUrl}</FieldError>}
+      {errors.productUrl && (
+        <FieldError dataTestId={`${kind}-url-error`}>{errors.productUrl}</FieldError>
+      )}
     </Field>
   );
 

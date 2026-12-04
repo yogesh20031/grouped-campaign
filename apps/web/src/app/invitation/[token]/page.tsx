@@ -23,14 +23,18 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
   const { token } = await params;
   const parsedToken = invitationTokenSchema.safeParse(token);
   const result = parsedToken.success
-    ? await apiFetch(`/invitations/${parsedToken.data}`, { schema: invitationPreviewResponseSchema })
+    ? await apiFetch(`/invitations/${parsedToken.data}`, {
+        schema: invitationPreviewResponseSchema,
+      })
     : null;
 
   if (!result?.ok) {
     return (
       <Alert variant="destructive" data-testid="invitation-invalid">
         <AlertTitle>This invite link isn&apos;t valid</AlertTitle>
-        <AlertDescription>Check the link in your email, or ask the brand that invited you to send it again.</AlertDescription>
+        <AlertDescription>
+          Check the link in your email, or ask the brand that invited you to send it again.
+        </AlertDescription>
       </Alert>
     );
   }
@@ -69,11 +73,18 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
         {invitation.status === "PENDING" && user && !isInvitedUser && (
           <div className="space-y-3" data-testid="invitation-wrong-account">
             <p className="text-muted-foreground text-sm">
-              This invite was sent to <span className="text-foreground font-medium">{invitation.email}</span>, but
-              you&apos;re logged in as {user.email}. Log out and log in with the invited email to respond.
+              This invite was sent to{" "}
+              <span className="text-foreground font-medium">{invitation.email}</span>, but
+              you&apos;re logged in as {user.email}. Log out and log in with the invited email to
+              respond.
             </p>
             <form action={logoutAction}>
-              <Button type="submit" variant="outline" className="w-full" dataTestId="invitation-log-out">
+              <Button
+                type="submit"
+                variant="outline"
+                className="w-full"
+                dataTestId="invitation-log-out"
+              >
                 Log out
               </Button>
             </form>

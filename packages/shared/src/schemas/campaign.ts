@@ -202,16 +202,39 @@ export const campaignSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   status: z.string(),
+  campaignType: z.string(),
   isGrouped: z.boolean(),
   role: z.string(),
   totalFeeCents: z.number(),
   creatorCount: z.number(),
   brandCount: z.number(),
+  videoCount: z.number(),
+  creators: z.array(z.object({ name: z.string(), avatarUrl: z.string().nullable() })),
+  startDate: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type CampaignSummary = z.infer<typeof campaignSummarySchema>;
 
 export const campaignListResponseSchema = z.object({ campaigns: z.array(campaignSummarySchema) });
+
+// How the brand looking at the list sees each video: its own review decides the status.
+export const CAMPAIGN_VIDEO_STATUSES = ["PENDING", "APPROVED", "REVISION"] as const;
+export type CampaignVideoStatus = (typeof CAMPAIGN_VIDEO_STATUSES)[number];
+
+export const campaignVideoSchema = z.object({
+  id: z.string(),
+  creatorName: z.string(),
+  creatorAvatarUrl: z.string().nullable(),
+  fileName: z.string(),
+  version: z.number(),
+  status: z.enum(CAMPAIGN_VIDEO_STATUSES),
+  submittedAt: z.string().nullable(),
+});
+export type CampaignVideoView = z.infer<typeof campaignVideoSchema>;
+
+export const campaignVideoListResponseSchema = z.object({ videos: z.array(campaignVideoSchema) });
 
 export const creatorDirectoryItemSchema = campaignCreatorSchema.omit({ rewardCents: true, status: true });
 export type CreatorDirectoryItem = z.infer<typeof creatorDirectoryItemSchema>;
