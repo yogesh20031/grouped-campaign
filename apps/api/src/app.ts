@@ -6,6 +6,8 @@ import { ZodError } from "zod";
 import type { Env } from "./env";
 import { AppError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
+import { campaignRoutes } from "./routes/campaigns";
+import { creatorRoutes } from "./routes/creators";
 
 export async function buildApp(env: Env) {
   const app = Fastify({ logger: env.NODE_ENV === "development" });
@@ -35,6 +37,8 @@ export async function buildApp(env: Env) {
 
   app.get("/health", async () => ({ status: "ok" }));
   await app.register(authRoutes, { prefix: "/v1" });
+  await app.register(campaignRoutes, { prefix: "/v1" });
+  await app.register(creatorRoutes, { prefix: "/v1" });
 
   return app;
 }
