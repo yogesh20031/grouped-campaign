@@ -1,0 +1,11 @@
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: ["src/main.ts"],
+  format: ["esm"],
+  target: "node22",
+  clean: true,
+  // Workspace packages ship TypeScript source, so they are bundled in. Prisma's client stays external.
+  noExternal: [/^@gc\//],
+  external: ["@prisma/client", ".prisma/client"],
+});

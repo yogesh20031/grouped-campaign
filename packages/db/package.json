@@ -1,0 +1,27 @@
+{
+  "name": "@gc/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./testing": "./src/testing.ts" },
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate",
+    "db:start": "tsx scripts/dev-db.ts",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.0.2",
+    "@prisma/client": "6.19.3"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "embedded-postgres": "18.7.0-beta.19",
+    "prisma": "6.19.3",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

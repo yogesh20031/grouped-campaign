@@ -1,0 +1,21 @@
+{
+  "name": "grouped-campaign",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "db:start": "pnpm --filter @gc/db db:start",
+    "db:migrate": "pnpm --filter @gc/db migrate:dev",
+    "db:deploy": "pnpm --filter @gc/db migrate:deploy",
+    "db:seed": "pnpm --filter @gc/db seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.5.8",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,418 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  BUSINESS
+  CREATOR
+}
+
+enum BusinessPlanType {
+  FREE
+  STARTER
+  PRO
+}
+
+enum CreatorPlanType {
+  FREE
+  PRO
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  INACTIVE
+}
+
+enum CampaignBrandRole {
+  ORGANIZER
+  PARTNER
+}
+
+enum CampaignBrandStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  REPLACED
+  COVERED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  REVOKED
+}
+
+enum CampaignCreatorStatus {
+  NEW
+  ACTIVE
+  IN_PROGRESS
+  COMPLETED
+  DECLINED
+  EXPIRED
+}
+
+enum UploadStatus {
+  PENDING
+  UPLOADED
+}
+
+enum VideoReviewAction {
+  PENDING
+  ACCEPTED
+  REVISION
+  PAYMENT_COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum PayoutStatus {
+  PENDING
+  COMPLETED
+}
+
+enum RewardPaymentType {
+  FIXED
+  CUSTOM
+}
+
+enum SplitMode {
+  EQUAL
+  CUSTOM
+}
+
+enum SharePostStatus {
+  SCHEDULED
+  POSTED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole
+  createdAt    DateTime @default(now())
+
+  business       Business?
+  creatorProfile CreatorProfile?
+  wallet         Wallet?
+  campaignJobs   CampaignCreator[]
+  activity       ActivityLog[]
+}
+
+model Business {
+  id              String           @id @default(uuid())
+  ownerUserId     String           @unique
+  owner           User             @relation(fields: [ownerUserId], references: [id])
+  name            String
+  category        String
+  logoUrl         String?
+  planType        BusinessPlanType @default(FREE)
+  planActivatedAt DateTime?
+  createdAt       DateTime         @default(now())
+
+  campaigns      Campaign[]
+  campaignBrands CampaignBrand[]
+  sharePosts     SharePost[]
+}
+
+model CreatorProfile {
+  id            String          @id @default(uuid())
+  userId        String          @unique
+  user          User            @relation(fields: [userId], references: [id])
+  displayName   String
+  bio           String          @default("")
+  niches        String[]
+  platforms     String[]
+  location      String          @default("")
+  followerRange String          @default("")
+  rating        Float           @default(0)
+  videoCount    Int             @default(0)
+  avatarUrl     String?
+  planType      CreatorPlanType @default(FREE)
+  createdAt     DateTime        @default(now())
+}
+
+model Wallet {
+  id            String @id @default(uuid())
+  creatorUserId String @unique
+  creator       User   @relation(fields: [creatorUserId], references: [id])
+  balanceCents  Int    @default(0)
+
+  transactions WalletTransaction[]
+}
+
+model WalletTransaction {
+  id         String   @id @default(uuid())
+  walletId   String
+  wallet     Wallet   @relation(fields: [walletId], references: [id])
+  payoutId   String   @unique
+  payout     Payout   @relation(fields: [payoutId], references: [id])
+  grossCents Int
+  feeCents   Int
+  netCents   Int
+  createdAt  DateTime @default(now())
+}
+
+model Campaign {
+  id                  String         @id @default(uuid())
+  organizerBusinessId String
+  organizerBusiness   Business       @relation(fields: [organizerBusinessId], references: [id])
+  campaignType        String         @default("UGC")
+  isGrouped           Boolean        @default(false)
+  status              CampaignStatus @default(DRAFT)
+  name                String         @default("")
+
+  campaignGoalType      String?
+  campaignPromotionType String?
+  promotionDetails      Json?
+  niches                String[]
+  endedAt               DateTime?
+  description           String   @default("")
+
+  contentOwnershipType    String?
+  businessUsageRightTypes String[]
+  usageDurationType       String?
+
+  sharingPersonaType String?
+  sharingPlatforms   String[]
+
+  participationType String    @default("CLOSED")
+  matchingMode      String    @default("MANUAL")
+  launchType        String    @default("immediate")
+  startDate         DateTime?
+  timezone          String?
+  contentDueBy      String?
+
+  paymentType         RewardPaymentType @default(FIXED)
+  fixedRewardCents    Int               @default(0)
+  splitMode           SplitMode         @default(EQUAL)
+  organizerShareCents Int               @default(0)
+  totalFeeCents       Int               @default(0)
+
+  lastSavedStep String?
+  lockVersion   Int       @default(0)
+  publishedAt   DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  videoRequirements CampaignVideoRequirement[]
+  creators          CampaignCreator[]
+  brands            CampaignBrand[]
+  videos            CampaignVideo[]
+  payments          Payment[]
+  activity          ActivityLog[]
+
+  @@index([organizerBusinessId])
+}
+
+model CampaignVideoRequirement {
+  id                   String   @id @default(uuid())
+  campaignId           String
+  campaign             Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignVideoType    String?
+  videoOrientationType String?
+  videoDurationType    String?
+  videoQualityType     String?
+  script               String   @default("")
+  position             Int      @default(0)
+
+  @@index([campaignId])
+}
+
+model CampaignCreator {
+  id            String                @id @default(uuid())
+  campaignId    String
+  campaign      Campaign              @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creatorUserId String
+  creator       User                  @relation(fields: [creatorUserId], references: [id])
+  rewardCents   Int                   @default(0)
+  status        CampaignCreatorStatus @default(NEW)
+  acceptedAt    DateTime?
+  dueAt         DateTime?
+  createdAt     DateTime              @default(now())
+
+  video CampaignVideo?
+
+  @@unique([campaignId, creatorUserId])
+  @@index([creatorUserId])
+}
+
+model CampaignBrand {
+  id                 String              @id @default(uuid())
+  campaignId         String
+  campaign           Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  businessId         String?
+  business           Business?           @relation(fields: [businessId], references: [id])
+  role               CampaignBrandRole
+  status             CampaignBrandStatus @default(INVITED)
+  shareCents         Int                 @default(0)
+  brief              String              @default("")
+  invitedName        String?
+  invitedEmail       String?
+  coveredByOrganizer Boolean             @default(false)
+  acceptedAt         DateTime?
+  createdAt          DateTime            @default(now())
+
+  invitations BrandInvitation[]
+  reviews     VideoReview[]
+  payments    Payment[]
+
+  @@unique([campaignId, businessId])
+  @@unique([campaignId, invitedEmail])
+  @@index([businessId])
+}
+
+model BrandInvitation {
+  id              String           @id @default(uuid())
+  campaignBrandId String
+  campaignBrand   CampaignBrand    @relation(fields: [campaignBrandId], references: [id], onDelete: Cascade)
+  email           String
+  tokenHash       String           @unique
+  expiresAt       DateTime
+  status          InvitationStatus @default(PENDING)
+  attempt         Int              @default(1)
+  sentAt          DateTime         @default(now())
+  respondedAt     DateTime?
+
+  @@index([campaignBrandId])
+}
+
+model CampaignVideo {
+  id                String          @id @default(uuid())
+  campaignId        String
+  campaign          Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignCreatorId String          @unique
+  campaignCreator   CampaignCreator @relation(fields: [campaignCreatorId], references: [id], onDelete: Cascade)
+  currentVersion    Int             @default(0)
+  creatorPaidAt     DateTime?
+  createdAt         DateTime        @default(now())
+
+  versions   VideoVersion[]
+  reviews    VideoReview[]
+  payments   Payment[]
+  payout     Payout?
+  sharePosts SharePost[]
+
+  @@index([campaignId])
+}
+
+model VideoVersion {
+  id           String        @id @default(uuid())
+  videoId      String
+  video        CampaignVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  version      Int
+  storageKey   String
+  fileName     String
+  sizeBytes    Int           @default(0)
+  mimeType     String
+  uploadStatus UploadStatus  @default(PENDING)
+  description  String        @default("")
+  uploadedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  reviews VideoReview[]
+
+  @@unique([videoId, version])
+}
+
+model VideoReview {
+  id              String            @id @default(uuid())
+  videoId         String
+  video           CampaignVideo     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoVersionId  String
+  videoVersion    VideoVersion      @relation(fields: [videoVersionId], references: [id], onDelete: Cascade)
+  campaignBrandId String
+  campaignBrand   CampaignBrand     @relation(fields: [campaignBrandId], references: [id], onDelete: Cascade)
+  action          VideoReviewAction @default(PENDING)
+  message         String            @default("")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([videoVersionId, campaignBrandId])
+  @@index([videoId])
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  campaignId      String
+  campaign        Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  videoId         String
+  video           CampaignVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  campaignBrandId String
+  campaignBrand   CampaignBrand @relation(fields: [campaignBrandId], references: [id], onDelete: Cascade)
+  amountCents     Int
+  status          PaymentStatus @default(PENDING)
+  provider        String        @default("mock")
+  providerRef     String?
+  idempotencyKey  String        @unique
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@unique([videoId, campaignBrandId])
+  @@index([campaignId])
+}
+
+model Payout {
+  id            String        @id @default(uuid())
+  videoId       String        @unique
+  video         CampaignVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  creatorUserId String
+  grossCents    Int
+  feeCents      Int
+  netCents      Int
+  status        PayoutStatus  @default(PENDING)
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  walletTransaction WalletTransaction?
+}
+
+model SharePost {
+  id          String          @id @default(uuid())
+  videoId     String
+  video       CampaignVideo   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  businessId  String
+  business    Business        @relation(fields: [businessId], references: [id])
+  platform    String
+  shareType   String          @default("")
+  title       String          @default("")
+  caption     String          @default("")
+  scheduledAt DateTime?
+  status      SharePostStatus @default(POSTED)
+  createdAt   DateTime        @default(now())
+
+  @@index([videoId])
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  actorUserId String?
+  actor       User?    @relation(fields: [actorUserId], references: [id])
+  type        String
+  message     String
+  createdAt   DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+}

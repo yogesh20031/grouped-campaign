@@ -1,0 +1,23 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+catalog:
+  "typescript": "~5.9.3"
+  "zod": "^4.1.12"
+  "vitest": "^3.2.4"
+  "tsx": "^4.20.6"
+  "@types/node": "^22.18.0"
+  "react": "19.2.5"
+  "react-dom": "19.2.5"
+
+allowBuilds:
+  "@embedded-postgres/darwin-arm64": true
+  "@embedded-postgres/darwin-x64": true
+  "@embedded-postgres/linux-x64": true
+  "@embedded-postgres/linux-arm64": true
+  "@prisma/client": true
+  "@prisma/engines": true
+  "prisma": true
+  "esbuild": true
+  "sharp": true
