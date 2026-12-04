@@ -1,0 +1,17 @@
+{
+  "name": "e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stack": "tsx start-stack.ts",
+    "test": "pnpm --filter web build && playwright test"
+  },
+  "devDependencies": {
+    "@gc/db": "workspace:*",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

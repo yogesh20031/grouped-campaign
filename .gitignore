@@ -13,3 +13,6 @@ coverage
 
 # internal Veel documents, kept local while the repo is public
 docs/reference/
+
+test-results
+playwright-report

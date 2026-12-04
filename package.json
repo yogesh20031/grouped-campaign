@@ -8,6 +8,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
+    "e2e": "pnpm --filter e2e test",
     "db:start": "pnpm --filter @gc/db db:start",
     "db:migrate": "pnpm --filter @gc/db migrate:dev",
     "db:deploy": "pnpm --filter @gc/db migrate:deploy",

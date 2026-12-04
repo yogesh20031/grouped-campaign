@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { Button, Card, CardContent } from "@veel-inc/monoceros";
 
-export default function HomePage() {
+import { getSessionUser, homePathFor } from "@/lib/session";
+
+export default async function HomePage() {
+  const user = await getSessionUser();
+  if (user) redirect(homePathFor(user));
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 p-6">
       <div className="space-y-2">

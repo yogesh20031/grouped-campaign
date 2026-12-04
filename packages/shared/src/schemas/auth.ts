@@ -60,13 +60,29 @@ const creatorSignUpSchema = z.object({
 export const signUpSchema = z.discriminatedUnion("role", [businessSignUpSchema, creatorSignUpSchema]);
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
-export type SessionUser = {
-  id: string;
-  email: string;
-  fullName: string;
-  role: UserRole;
-  business: { id: string; name: string; category: string; planType: string } | null;
-  creator: { id: string; displayName: string; planType: string } | null;
-};
+const userRole = z.enum([UserRole.BUSINESS, UserRole.CREATOR]);
 
-export type AuthResponse = { token: string; user: SessionUser };
+export const sessionUserSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  fullName: z.string(),
+  role: userRole,
+  business: z
+    .object({ id: z.string(), name: z.string(), category: z.string(), planType: z.string() })
+    .nullable(),
+  creator: z.object({ id: z.string(), displayName: z.string(), planType: z.string() }).nullable(),
+});
+export type SessionUser = z.infer<typeof sessionUserSchema>;
+
+export const meResponseSchema = z.object({ user: sessionUserSchema });
+
+export const authResponseSchema = z.object({ token: z.string(), user: sessionUserSchema });
+export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const apiErrorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    fields: z.record(z.string(), z.string()).optional(),
+  }),
+});

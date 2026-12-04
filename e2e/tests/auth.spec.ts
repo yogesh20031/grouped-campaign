@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+
+import { logIn, logOut, signUpBrand, signUpCreator } from "./helpers";
+
+test("a brand signs up, lands on Campaigns, logs out and logs back in", async ({ page }) => {
+  const email = await signUpBrand(page);
+  await expect(page.getByRole("heading", { name: "Campaigns" })).toBeVisible();
+  await expect(page.getByText("Brew Lab")).toBeVisible();
+  await expect(page.getByText("Starter plan")).toBeVisible();
+
+  await logOut(page);
+  await logIn(page, email);
+  await expect(page).toHaveURL(/\/campaigns$/);
+});
+
+test("a creator signs up and lands on Jobs", async ({ page }) => {
+  await signUpCreator(page);
+  await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
+  await expect(page.getByText("No jobs yet")).toBeVisible();
+});
+
+test("a creator cannot open brand pages", async ({ page }) => {
+  await signUpCreator(page);
+  await page.goto("/campaigns");
+  await expect(page).toHaveURL(/\/creator\/jobs$/);
+});
+
+test("signed-out visitors are sent to the login page", async ({ page }) => {
+  await page.goto("/campaigns");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("sign up shows which fields are wrong", async ({ page }) => {
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill("not-an-email");
+  await page.getByLabel("Password").fill("short");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Enter a valid email address")).toBeVisible();
+  await expect(page.getByText("Password must be at least 8 characters")).toBeVisible();
+  await expect(page.getByTestId("category-error")).toBeVisible();
+});
+
+test("login rejects a wrong password", async ({ page }) => {
+  const email = await signUpBrand(page);
+  await logOut(page);
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText("Wrong email or password.")).toBeVisible();
+});
