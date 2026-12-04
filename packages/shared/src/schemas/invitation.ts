@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+export const INVITATION_STATUSES = ["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "REVOKED"] as const;
+export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
+
+export const INVITATION_TTL_DAYS = 7;
+
+// Tokens are 32 random bytes in base64url, so anything else is not a real invite link.
+export const invitationTokenSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{40,60}$/, "This invite link isn't valid.");
+
+export const invitationPreviewSchema = z.object({
+  status: z.enum(INVITATION_STATUSES),
+  email: z.string(),
+  invitedName: z.string(),
+  expiresAt: z.string(),
+  campaign: z.object({
+    id: z.string(),
+    name: z.string(),
+    organizerName: z.string(),
+    description: z.string(),
+    endedAt: z.string().nullable(),
+    creatorCount: z.number(),
+    totalFeeCents: z.number(),
+    shareCents: z.number(),
+    otherBrandNames: z.array(z.string()),
+  }),
+});
+export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
+
+export const invitationPreviewResponseSchema = z.object({ invitation: invitationPreviewSchema });
+
+export const invitationResponseResultSchema = z.object({
+  campaignId: z.string(),
+  status: z.enum(INVITATION_STATUSES),
+});

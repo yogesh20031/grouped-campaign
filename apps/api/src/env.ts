@@ -6,9 +6,17 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   WEB_ORIGIN: z.string().min(1).default("http://localhost:3000"),
+  // Where invite links point. Defaults to the first WEB_ORIGIN.
+  WEB_URL: z.string().trim().min(1).optional().catch(undefined),
+  // An empty value in .env counts as not set, so local development falls back to logging emails.
+  RESEND_API_KEY: z.string().trim().min(1).optional().catch(undefined),
+  EMAIL_FROM: z.string().trim().min(1).default("Veel <onboarding@resend.dev>").catch("Veel <onboarding@resend.dev>"),
+  OUTBOX_DIR: z.string().trim().min(1).optional().catch(undefined),
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+export const webUrlOf = (env: Env) => (env.WEB_URL ?? env.WEB_ORIGIN.split(",")[0] ?? "").trim().replace(/\/$/, "");
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);

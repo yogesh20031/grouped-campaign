@@ -1,11 +1,12 @@
 import { hash, verify } from "@node-rs/argon2";
 import type { FastifyInstance } from "fastify";
 
-import { BusinessPlanType, prisma, UserRole } from "@gc/db";
+import { BusinessPlanType, InvitationStatus, prisma, UserRole } from "@gc/db";
 import { loginSchema, signUpSchema } from "@gc/shared";
 import type { AuthResponse, SessionUser } from "@gc/shared";
 
 import { AppError, conflict } from "../lib/errors";
+import { hashInvitationToken } from "../lib/invitation-token";
 import { requireUser, toSessionUser } from "../lib/session";
 
 const TOKEN_TTL = "7d";
@@ -24,6 +25,10 @@ export async function authRoutes(app: FastifyInstance) {
       throw conflict("An account with this email already exists.", {
         email: "An account with this email already exists.",
       });
+    }
+
+    if (input.role === UserRole.BUSINESS && input.invitationToken) {
+      await checkInvitationForSignUp(input.invitationToken, input.email);
     }
 
     const passwordHash = await hash(input.password);
@@ -84,4 +89,19 @@ export async function authRoutes(app: FastifyInstance) {
     const user = await requireUser(request);
     return { user: toSessionUser(user) };
   });
+}
+
+// A brand signing up through an invite must use the invited email, or it couldn't accept the invite after.
+async function checkInvitationForSignUp(token: string, email: string) {
+  const invitation = await prisma.brandInvitation.findUnique({ where: { tokenHash: hashInvitationToken(token) } });
+  if (!invitation || invitation.status !== InvitationStatus.PENDING || invitation.expiresAt.getTime() <= Date.now()) {
+    throw new AppError(400, "VALIDATION", "This invite link is no longer valid.", {
+      invitationToken: "This invite link is no longer valid.",
+    });
+  }
+  if (invitation.email.toLowerCase() !== email.toLowerCase()) {
+    throw new AppError(400, "VALIDATION", `Use the email this invite was sent to: ${invitation.email}`, {
+      email: `Use the email this invite was sent to: ${invitation.email}`,
+    });
+  }
 }

@@ -62,6 +62,10 @@ export async function recalculateMoney(tx: Tx, campaignId: string) {
     where: { id: { in: invited.map((brand) => brand.id) } },
     data: { shareCents: split.invitedBrandCents },
   });
+  await tx.campaignBrand.updateMany({
+    where: { campaignId, role: CampaignBrandRole.PARTNER, id: { notIn: invited.map((brand) => brand.id) } },
+    data: { shareCents: 0 },
+  });
 }
 
 export function serializeCampaign(campaign: CampaignWithRelations): CampaignDetail {

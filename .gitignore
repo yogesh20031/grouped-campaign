@@ -16,3 +16,6 @@ docs/reference/
 
 test-results
 playwright-report
+
+# emails written locally when RESEND_API_KEY is not set
+.outbox

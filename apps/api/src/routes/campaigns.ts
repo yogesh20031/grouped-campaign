@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import {
@@ -20,7 +20,10 @@ import {
 } from "@gc/shared";
 import type { CampaignSummary } from "@gc/shared";
 
+import { invitationEmail } from "../lib/emails";
 import { AppError, conflict } from "../lib/errors";
+import { newInvitationToken } from "../lib/invitation-token";
+import type { Mailer } from "../lib/mailer";
 import { requireBusiness } from "../lib/session";
 import {
   activeInvitedBrands,
@@ -36,7 +39,11 @@ const idParams = z.object({ id: z.uuid() });
 const validation = (message: string, fields: Record<string, string> = {}) =>
   new AppError(400, "VALIDATION", message, fields);
 
-export async function campaignRoutes(app: FastifyInstance) {
+type CampaignRouteOptions = { mailer: Mailer; webUrl: string };
+
+type PendingInvite = { campaignBrandId: string; email: string; name: string; token: string };
+
+export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: CampaignRouteOptions) {
   const respond = async (id: string) => ({ campaign: serializeCampaign(await loadCampaign(id)) });
 
   app.post("/campaigns", async (request, reply) => {
@@ -253,7 +260,7 @@ export async function campaignRoutes(app: FastifyInstance) {
       throw validation("Scheduled time must be in the future", { startDate: "Pick a time in the future." });
     }
 
-    await prisma.$transaction(async (tx) => {
+    const invites = await prisma.$transaction(async (tx) => {
       // The status check inside the update stops two publish clicks from both going through.
       const published = await tx.campaign.updateMany({
         where: { id, status: CampaignStatus.DRAFT },
@@ -279,7 +286,63 @@ export async function campaignRoutes(app: FastifyInstance) {
           message: `${business.name} published “${input.name}”.`,
         },
       });
+
+      const created: PendingInvite[] = [];
+      for (const brand of campaign.isGrouped ? activeInvitedBrands(campaign) : []) {
+        if (!brand.invitedEmail) continue;
+        const { token, tokenHash, expiresAt } = newInvitationToken();
+        await tx.brandInvitation.create({
+          data: { campaignBrandId: brand.id, email: brand.invitedEmail, tokenHash, expiresAt },
+        });
+        await tx.activityLog.create({
+          data: {
+            campaignId: id,
+            actorUserId: user.id,
+            type: "BRAND_INVITED",
+            message: `${business.name} invited ${brand.invitedName ?? brand.invitedEmail}.`,
+          },
+        });
+        created.push({
+          campaignBrandId: brand.id,
+          email: brand.invitedEmail,
+          name: brand.invitedName ?? brand.invitedEmail,
+          token,
+        });
+      }
+      return created;
     });
-    return respond(id);
+
+    const published = await loadCampaign(id);
+    await sendInvitations(published, invites, business.name, request.log);
+    return { campaign: serializeCampaign(published) };
   });
+
+  // Emails go out after the transaction commits, so a slow or failing email service never undoes a publish.
+  async function sendInvitations(
+    campaign: Awaited<ReturnType<typeof loadCampaign>>,
+    invites: PendingInvite[],
+    organizerName: string,
+    log: FastifyBaseLogger,
+  ) {
+    const results = await Promise.allSettled(
+      invites.map((invite) =>
+        mailer.send(
+          invitationEmail({
+            to: invite.email,
+            brandName: invite.name,
+            organizerName,
+            campaignName: campaign.name,
+            creatorCount: campaign.creators.length,
+            shareCents: campaign.brands.find((brand) => brand.id === invite.campaignBrandId)?.shareCents ?? 0,
+            link: `${webUrl}/invitation/${invite.token}`,
+          }),
+        ),
+      ),
+    );
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        log.error({ err: result.reason, to: invites[index]?.email }, "Invite email failed to send");
+      }
+    });
+  }
 }

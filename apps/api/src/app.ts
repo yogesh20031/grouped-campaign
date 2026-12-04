@@ -3,13 +3,19 @@ import jwt from "@fastify/jwt";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 
+import { webUrlOf } from "./env";
 import type { Env } from "./env";
 import { AppError } from "./lib/errors";
+import { createMailer } from "./lib/mailer";
+import type { Mailer } from "./lib/mailer";
 import { authRoutes } from "./routes/auth";
 import { campaignRoutes } from "./routes/campaigns";
 import { creatorRoutes } from "./routes/creators";
+import { invitationRoutes } from "./routes/invitations";
 
-export async function buildApp(env: Env) {
+type AppDependencies = { mailer?: Mailer };
+
+export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   const app = Fastify({ logger: env.NODE_ENV === "development" });
 
   await app.register(cors, { origin: env.WEB_ORIGIN.split(",").map((origin) => origin.trim()) });
@@ -37,7 +43,9 @@ export async function buildApp(env: Env) {
 
   app.get("/health", async () => ({ status: "ok" }));
   await app.register(authRoutes, { prefix: "/v1" });
-  await app.register(campaignRoutes, { prefix: "/v1" });
+  const mailer = dependencies.mailer ?? createMailer(env, app.log);
+  await app.register(campaignRoutes, { prefix: "/v1", mailer, webUrl: webUrlOf(env) });
+  await app.register(invitationRoutes, { prefix: "/v1" });
   await app.register(creatorRoutes, { prefix: "/v1" });
 
   return app;

@@ -4,14 +4,32 @@ import type { AuthResponse } from "@gc/shared";
 
 import { buildApp } from "../src/app";
 import { loadEnv } from "../src/env";
+import type { OutgoingEmail } from "../src/lib/mailer";
 
 export type TestApp = Awaited<ReturnType<typeof buildApp>>;
 
+// Every app built here shares this inbox, so a test reads the emails its requests sent.
+export const sentEmails: OutgoingEmail[] = [];
+
 export async function createTestApp(): Promise<TestApp> {
   await resetDatabase(prisma);
-  const app = await buildApp(loadEnv());
+  sentEmails.length = 0;
+  const app = await buildApp(loadEnv(), {
+    mailer: {
+      send: async (email) => {
+        sentEmails.push(email);
+      },
+    },
+  });
   await app.ready();
   return app;
+}
+
+export function invitationTokenFor(email: string) {
+  const sent = sentEmails.find((message) => message.to === email);
+  const token = sent?.text.match(/\/invitation\/([A-Za-z0-9_-]+)/)?.[1];
+  if (!token) throw new Error(`no invite email for ${email}`);
+  return token;
 }
 
 export const TEST_PASSWORD = "correct-horse-battery";
