@@ -44,7 +44,8 @@ export function InviteBrandsStep({ campaign }: { campaign: CampaignDetail }) {
     if (!parsed.success) {
       const fields = Object.fromEntries(parsed.error.issues.map((issue) => [issue.path.join("."), issue.message]));
       setErrors(fields);
-      return { ok: false, message: "Please check the brands you invited.", fields };
+      // The rows show each error themselves, so the footer only gets the summary.
+      return { ok: false, message: "Please check the brands you invited.", fields: {} };
     }
     const result = await saveInvitedBrandsAction(campaign.id, parsed.data);
     setErrors(result.ok ? {} : result.fields);
