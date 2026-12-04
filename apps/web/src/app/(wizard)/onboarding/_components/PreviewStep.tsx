@@ -64,7 +64,6 @@ export function PreviewStep({ campaign }: { campaign: CampaignDetail }) {
           <PreviewRow label="End date">{basics.endedAt && dayjs(basics.endedAt).format("MMM DD, YYYY")}</PreviewRow>
           <PreviewRow label="Usage rights">{usageRightsLabel(basics)}</PreviewRow>
           <PreviewRow label="Description">{basics.description}</PreviewRow>
-          <PreviewRow label="What the creator shows at your place">{basics.brief}</PreviewRow>
         </PreviewSection>
 
         <PreviewSection {...section("videoPreferences")} description="Content requirements">

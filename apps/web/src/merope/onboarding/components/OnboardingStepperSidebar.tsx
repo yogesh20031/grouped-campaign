@@ -7,12 +7,7 @@ import {
   StepperItem,
   StepperTrigger,
 } from "@/merope/onboarding/components/stepper";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  useMediaQuery,
-} from "@gc/ui";
+import { Tooltip, TooltipContent, TooltipTrigger, useMediaQuery } from "@gc/ui";
 import { cn } from "@gc/ui";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 
@@ -63,9 +58,7 @@ export const OnboardingStepperSidebar = ({
               mouseTop.set(e.clientY - top);
             }
       }
-      onMouseLeave={
-        isMobileOrTablet ? undefined : () => mouseTop.set(-Infinity)
-      }
+      onMouseLeave={isMobileOrTablet ? undefined : () => mouseTop.set(-Infinity)}
       className={cn("relative flex flex-col items-center gap-4 py-2 sm:gap-6", {
         "flex-row gap-2 px-2": isMobileOrTablet,
       })}
@@ -83,30 +76,26 @@ export const OnboardingStepperSidebar = ({
             className=""
             loading={savingSteps?.[idx + 1] ?? false}
           >
-            <StepperTrigger
-              className="flex items-center"
-              onClick={() => onStepClick(idx)}
-            >
+            <StepperTrigger className="flex items-center" onClick={() => onStepClick(idx)}>
               <Tooltip>
-                <TooltipTrigger>
-                  <AnimatedStepperIndicator
-                    mouseTop={mouseTop}
-                    enableAnimation={!isMobileOrTablet}
-                  >
-                    <StepperIndicator
-                      className={cn(
-                        "bg-secondary group-hover:bg-primary flex size-10 shrink-0 origin-center items-center justify-center rounded-full transition-all duration-300 ease-in-out sm:size-12",
-                        isMobileOrTablet && "size-9",
-                      )}
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <AnimatedStepperIndicator
+                      mouseTop={mouseTop}
+                      enableAnimation={!isMobileOrTablet}
                     >
-                      {step.icon && <step.icon className={iconClassName} />}
-                    </StepperIndicator>
-                  </AnimatedStepperIndicator>
+                      <StepperIndicator
+                        className={cn(
+                          "bg-secondary group-hover:bg-primary flex size-10 shrink-0 origin-center items-center justify-center rounded-full transition-all duration-300 ease-in-out sm:size-12",
+                          isMobileOrTablet && "size-9",
+                        )}
+                      >
+                        {step.icon && <step.icon className={iconClassName} />}
+                      </StepperIndicator>
+                    </AnimatedStepperIndicator>
+                  </span>
                 </TooltipTrigger>
-                <TooltipContent
-                  sideOffset={10}
-                  side={isMobileOrTablet ? "top" : "right"}
-                >
+                <TooltipContent sideOffset={10} side={isMobileOrTablet ? "top" : "right"}>
                   {step.label}
                 </TooltipContent>
               </Tooltip>
@@ -157,11 +146,7 @@ const AnimatedStepperIndicator = ({
   return (
     <motion.div
       ref={ref}
-      style={
-        enableAnimation
-          ? { y: ySpring, scale: scaleSpring }
-          : { y: 0, scale: 1 }
-      }
+      style={enableAnimation ? { y: ySpring, scale: scaleSpring } : { y: 0, scale: 1 }}
       className="origin-center"
     >
       {children}

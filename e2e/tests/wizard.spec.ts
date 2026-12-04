@@ -29,7 +29,6 @@ async function fillBasics(page: Page) {
   await page.getByTestId("content-usage-rights-done-button").click();
 
   await page.getByPlaceholder("Provide your campaign description").fill("A day at our coffee shop.");
-  await page.getByTestId("organizer-brief-input").fill("Film the espresso bar.");
 }
 
 async function fillVideoPreferences(page: Page) {

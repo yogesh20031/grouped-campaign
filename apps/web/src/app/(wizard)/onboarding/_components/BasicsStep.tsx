@@ -3,8 +3,6 @@
 import dayjs from "dayjs";
 import { useState } from "react";
 
-import { Textarea } from "@gc/ui";
-
 import {
   CampaignBrandRole,
   CREATOR_NICHES,
@@ -97,22 +95,6 @@ export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
 
         <StepField label="Tell us about your campaign" testId="campaign-description">
           <DescriptionField value={basics.description} onChange={(description) => update({ description })} />
-        </StepField>
-
-        <StepField
-          label="What should the creator show at your place?"
-          testId="organizer-brief"
-          htmlFor="organizer-brief"
-          hint={basics.isGrouped ? "Each invited brand adds its own part when it joins." : undefined}
-        >
-          <Textarea
-            id="organizer-brief"
-            value={basics.brief}
-            maxLength={2000}
-            placeholder="For example: film the espresso bar and our weekend pastry case."
-            onChange={(event) => update({ brief: event.target.value })}
-            dataTestId="organizer-brief-input"
-          />
         </StepField>
       </div>
     </WizardStepFrame>
