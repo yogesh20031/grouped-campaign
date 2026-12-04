@@ -7,7 +7,6 @@ import {
   CampaignBrandRole,
   CREATOR_NICHES,
   OWNERSHIP_TYPES,
-  PROMOTION_TYPES,
   USAGE_DURATIONS,
   USAGE_RIGHT_TYPES,
 } from "@gc/shared";
@@ -16,7 +15,6 @@ import type { BasicsStepInput, CampaignDetail } from "@gc/shared";
 import { ContentOwnershipType, UsageDurationType } from "@/gql/enums";
 import { pickEnum, pickEnums } from "@/helpers/pickEnum";
 import type { UsageRight } from "@/merope/onboarding/campaign-basics/types";
-import type { BasicsData } from "@/merope/onboarding/flows/types";
 import { DescriptionField } from "@/merope/onboarding/steps/basics/fields/DescriptionField";
 import { EndDateField } from "@/merope/onboarding/steps/basics/fields/EndDateField";
 import { NicheField } from "@/merope/onboarding/steps/basics/fields/NicheField";
@@ -36,9 +34,6 @@ export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
   const update = (patch: Partial<BasicsStepInput>) => setBasics((current) => ({ ...current, ...patch }));
 
   const invitedBrandCount = campaign.brands.filter((brand) => brand.role === CampaignBrandRole.PARTNER).length;
-
-  const handlePromotionChange = (patch: Partial<BasicsData>) =>
-    update({ campaignPromotionType: pickEnum(patch.campaignPromotionType, PROMOTION_TYPES) });
 
   const handleUsageRightChange = (usageRight: UsageRight) =>
     update({
@@ -73,7 +68,7 @@ export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
           testId="promotion-type"
           hint={basics.isGrouped ? "Each brand in the video is a place the creator visits." : undefined}
         >
-          <PromotionTypeField basics={basics} onChange={handlePromotionChange} />
+          <PromotionTypeField basics={basics} onChange={update} />
         </StepField>
 
         <StepField label="Campaign Niche" testId="campaign-niche">

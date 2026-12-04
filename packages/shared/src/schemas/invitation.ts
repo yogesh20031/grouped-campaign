@@ -35,3 +35,8 @@ export const invitationResponseResultSchema = z.object({
   campaignId: z.string(),
   status: z.enum(INVITATION_STATUSES),
 });
+
+// The invited brand's own brief: what creators should show about its business in the shared video.
+export const acceptInvitationSchema = z.object({
+  brief: z.string().trim().max(2_000).default(""),
+});

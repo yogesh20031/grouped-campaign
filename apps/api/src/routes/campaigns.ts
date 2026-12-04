@@ -6,11 +6,13 @@ import {
   CampaignBrandStatus,
   CampaignStatus,
   prisma,
+  Prisma,
   RewardPaymentType,
   UserRole,
 } from "@gc/db";
 import {
   basicsStepSchema,
+  CampaignPromotionType,
   creatorPreferencesStepSchema,
   invitedBrandsStepSchema,
   publishSchema,
@@ -100,7 +102,7 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
   app.patch("/campaigns/:id/basics", async (request) => {
     const { business } = await requireBusiness(request);
     const { id } = idParams.parse(request.params);
-    const { brief, endedAt, ...basics } = basicsStepSchema.parse(request.body);
+    const { brief, endedAt, promotionDetails, ...basics } = basicsStepSchema.parse(request.body);
     await requireOrganizerDraft(id, business.id);
 
     await prisma.$transaction(async (tx) => {
@@ -108,6 +110,11 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
         where: { id },
         data: {
           ...basics,
+          // In-store details aren't collected yet, so only the two URL types keep theirs.
+          promotionDetails:
+            promotionDetails && basics.campaignPromotionType !== CampaignPromotionType.IN_STORE_EXPERIENCE
+              ? promotionDetails
+              : Prisma.DbNull,
           endedAt: endedAt ? new Date(endedAt) : null,
           lastSavedStep: WIZARD_STEPS.BASICS,
         },

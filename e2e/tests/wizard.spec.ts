@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { logOut, signUpBrand, signUpCreator, uniqueEmail } from "./helpers";
+import { invitationPathFor, logOut, PASSWORD, signUpBrand, signUpCreator, uniqueEmail } from "./helpers";
 
 async function createDraft(page: Page) {
   await page.getByTestId("create-campaign-button").click();
@@ -15,7 +15,13 @@ async function continueTo(page: Page, step: string) {
 
 async function fillBasics(page: Page) {
   await page.getByText("Authentic Content", { exact: true }).click();
-  await page.getByText("In-Store Experience", { exact: true }).click();
+  await page.getByText("Physical Product", { exact: true }).click();
+  await page.getByTestId("physical-product-description-input").fill("Oat latte");
+  await page.getByTestId("physical-product-save-btn").click();
+  await expect(page.getByTestId("physical-product-url-error")).toHaveText("Please enter a valid URL");
+  await page.getByTestId("physical-product-url-input").fill("brewlab.test/oat-latte");
+  await page.getByTestId("physical-product-save-btn").click();
+  await expect(page.getByTestId("physical-product-form-group")).toBeHidden();
   await page.getByText("Food & Drink", { exact: true }).click();
 
   await page.getByTestId("campaign-end-date-trigger").click();
@@ -60,7 +66,8 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await continueTo(page, "inviteBrands");
 
   await page.getByTestId("invited-brand-0-name").fill("Bloom Florist");
-  await page.getByTestId("invited-brand-0-email").fill(uniqueEmail("bloom"));
+  const bloomEmail = uniqueEmail("bloom");
+  await page.getByTestId("invited-brand-0-email").fill(bloomEmail);
   await expect(page.getByTestId("invite-brands-summary")).toContainText("2 businesses in the video");
   await continueTo(page, "rewards");
 
@@ -75,6 +82,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
 
   await expect(page.getByTestId("missing-fields")).toHaveCount(0);
   await expect(page.getByText("Bloom Florist")).toBeVisible();
+  await expect(page.getByText("Oat latte · https://brewlab.test/oat-latte")).toBeVisible();
   await expect(page.getByText(/You pay \$70, invited brands \$30 each/)).toBeVisible();
 
   await page.getByTestId("launch-campaign-trigger").click();
@@ -88,6 +96,31 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await expect(row).toContainText("Active");
   await expect(row).toContainText("Grouped");
   await expect(row).toContainText("$100");
+
+  // The invited brand opens the emailed link, signs up with the invited email and joins.
+  await logOut(page);
+  const invitationPath = invitationPathFor(bloomEmail);
+  await page.goto(invitationPath);
+  await expect(page.getByTestId("invitation-title")).toHaveText("Brew Lab invited you to “Saturday on Main Street”");
+  await expect(page.getByTestId("invitation-share")).toHaveText("$30");
+
+  await page.getByTestId("invitation-sign-up").click();
+  await expect(page.getByLabel("Email")).toHaveValue(bloomEmail);
+  await page.getByLabel("Full name").fill("Rosa Bloom");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Business name").fill("Bloom Florist");
+  await page.getByTestId("category-trigger").click();
+  await page.getByRole("option", { name: "Coffee shop" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await page.waitForURL(`**${invitationPath}`);
+  await page.getByTestId("invitation-brief-input").fill("Show our peonies on the counter.");
+  await page.getByTestId("accept-invitation").click();
+  await page.waitForURL(/\/campaigns$/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" })).toBeVisible();
+
+  await page.goto(invitationPath);
+  await expect(page.getByTestId("invitation-closed")).toHaveText("This invite has been accepted.");
 });
 
 test("a normal UGC campaign has no Invite Brands step and lists missing fields before launch", async ({ page }) => {

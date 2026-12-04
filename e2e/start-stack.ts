@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { rmSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DB_PORT = 5435;
 const API_PORT = 4100;
 const WEB_PORT = 3100;
+
+// Without a Resend key the API writes each email here, and the tests read invite links from it.
+const OUTBOX_DIR = path.join(root, "e2e/.outbox");
+rmSync(OUTBOX_DIR, { recursive: true, force: true });
 
 const database = await startLocalPostgres({ name: "e2e", port: DB_PORT, persistent: false });
 execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
@@ -28,6 +33,7 @@ const children = [
     JWT_SECRET: "e2e-secret-e2e-secret-e2e-secret-0123",
     PORT: String(API_PORT),
     WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
+    OUTBOX_DIR,
   }),
   run(["--filter", "web", "exec", "next", "start", "--port", String(WEB_PORT)], {
     API_URL: `http://localhost:${API_PORT}`,

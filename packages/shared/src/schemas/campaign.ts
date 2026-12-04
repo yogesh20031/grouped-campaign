@@ -59,11 +59,25 @@ export type WizardStep = (typeof WIZARD_STEPS)[keyof typeof WIZARD_STEPS];
 const cents = z.number().int().min(0).max(100_000_000);
 const isoDate = z.iso.datetime({ offset: true });
 
+// What the "I'm Promoting" modals collect. A draft may hold an empty URL; publishing checks it is there.
+export const promotionDetailsSchema = z.object({
+  productUrl: z.union([z.literal(""), z.url({ error: "Please enter a valid URL" }).max(2_000)]),
+  productDescription: z.string().trim().max(500),
+});
+export type PromotionDetails = z.infer<typeof promotionDetailsSchema>;
+
+// The modals themselves need a URL before they close, like merope's.
+export const urlPromotionSchema = z.object({
+  productUrl: z.url({ error: "Please enter a valid URL" }).max(2_000),
+  productDescription: z.string().trim().max(500),
+});
+
 // Draft saves accept partly filled steps. Publishing checks everything with campaignMissingFields.
 export const basicsStepSchema = z.object({
   isGrouped: z.boolean(),
   campaignGoalType: z.enum(CAMPAIGN_GOALS).nullable(),
   campaignPromotionType: z.enum(PROMOTION_TYPES).nullable(),
+  promotionDetails: promotionDetailsSchema.nullable().default(null),
   niches: z.array(z.string().trim().min(1).max(60)).max(10),
   endedAt: isoDate.nullable(),
   description: z.string().max(5_000),
@@ -231,6 +245,7 @@ type MissingFieldsInput = {
     isGrouped: boolean;
     campaignGoalType: string | null;
     campaignPromotionType: string | null;
+    promotionDetails: PromotionDetails | null;
     description: string;
     endedAt: string | null;
     contentOwnershipType: string | null;
@@ -258,6 +273,13 @@ export function campaignMissingFields(campaign: MissingFieldsInput): MissingFiel
 
   if (!basics.campaignGoalType) add(WIZARD_STEPS.BASICS, "Campaign Goal");
   if (!basics.campaignPromotionType) add(WIZARD_STEPS.BASICS, "Promotion Type");
+  if (basics.campaignPromotionType === CampaignPromotionType.PHYSICAL_PRODUCT) {
+    if (!basics.promotionDetails?.productDescription) add(WIZARD_STEPS.BASICS, "Physical Product Name");
+    if (!basics.promotionDetails?.productUrl) add(WIZARD_STEPS.BASICS, "Physical Product Promotion URL");
+  }
+  if (basics.campaignPromotionType === CampaignPromotionType.ONLINE_SERVICE && !basics.promotionDetails?.productUrl) {
+    add(WIZARD_STEPS.BASICS, "Online Service URL");
+  }
   if (!basics.description.trim()) add(WIZARD_STEPS.BASICS, "Description");
   if (!basics.endedAt) add(WIZARD_STEPS.BASICS, "End Date");
   if (!basics.contentOwnershipType) add(WIZARD_STEPS.BASICS, "Content Usage Rights");

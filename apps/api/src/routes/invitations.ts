@@ -8,7 +8,7 @@ import {
   InvitationStatus,
   prisma,
 } from "@gc/db";
-import { invitationTokenSchema } from "@gc/shared";
+import { acceptInvitationSchema, invitationTokenSchema } from "@gc/shared";
 import type { InvitationPreview } from "@gc/shared";
 
 import { conflict, forbidden, notFound } from "../lib/errors";
@@ -104,6 +104,7 @@ export async function invitationRoutes(app: FastifyInstance) {
 
   app.post("/invitations/:token/accept", async (request) => {
     const { token } = tokenParams.parse(request.params);
+    const { brief } = acceptInvitationSchema.parse(request.body ?? {});
     const { user, business, invitation } = await requireInvitedBrand(request, token);
     const { campaign } = invitation.campaignBrand;
 
@@ -120,7 +121,7 @@ export async function invitationRoutes(app: FastifyInstance) {
       if (accepted.count === 0) throw conflict("This invite has already been answered.");
       await tx.campaignBrand.update({
         where: { id: invitation.campaignBrandId },
-        data: { businessId: business.id, status: CampaignBrandStatus.ACCEPTED, acceptedAt: new Date() },
+        data: { businessId: business.id, status: CampaignBrandStatus.ACCEPTED, acceptedAt: new Date(), brief },
       });
       await tx.activityLog.create({
         data: {

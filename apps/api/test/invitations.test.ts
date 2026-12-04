@@ -109,11 +109,17 @@ describe("answering an invite", () => {
     const bella = await signUp(app, bellaSignUp({ invitationToken: token }));
     expect(bella.user.business?.planType).toBe("FREE");
 
-    const accepted = await call(app, "POST", `/invitations/${token}/accept`, bella.token);
+    const accepted = await call(app, "POST", `/invitations/${token}/accept`, bella.token, {
+      brief: "Show the cinnamon buns by the window.",
+    });
     expect(accepted).toEqual({ status: 200, body: { campaignId, status: "ACCEPTED" } });
 
     const brand = await prisma.campaignBrand.findFirstOrThrow({ where: { invitedEmail: BELLA.email } });
-    expect(brand).toMatchObject({ status: "ACCEPTED", businessId: bella.user.business?.id });
+    expect(brand).toMatchObject({
+      status: "ACCEPTED",
+      businessId: bella.user.business?.id,
+      brief: "Show the cinnamon buns by the window.",
+    });
 
     const again = await call(app, "POST", `/invitations/${token}/accept`, bella.token);
     expect(again.status).toBe(409);

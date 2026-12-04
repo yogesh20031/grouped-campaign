@@ -1,3 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import type { Page } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-battery";
@@ -49,4 +53,19 @@ export async function logIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
+}
+
+const OUTBOX_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.outbox");
+
+// Reads the invite link from the email the API wrote to the outbox (start-stack.ts sets OUTBOX_DIR).
+export function invitationPathFor(email: string) {
+  const files = readdirSync(OUTBOX_DIR, { withFileTypes: true }).filter((file) => file.name.endsWith(".json"));
+  for (const file of files) {
+    const message: unknown = JSON.parse(readFileSync(path.join(OUTBOX_DIR, file.name), "utf8"));
+    if (typeof message !== "object" || message === null || !("to" in message) || !("text" in message)) continue;
+    if (message.to !== email || typeof message.text !== "string") continue;
+    const match = message.text.match(/\/invitation\/[A-Za-z0-9_-]+/);
+    if (match) return match[0];
+  }
+  throw new Error(`No invite email for ${email}`);
 }

@@ -1,6 +1,6 @@
 import { CampaignBrandRole, CampaignBrandStatus, prisma, RewardPaymentType } from "@gc/db";
 import type { Prisma } from "@gc/db";
-import { campaignDetailSchema, campaignMissingFields, splitFee, sumCents } from "@gc/shared";
+import { campaignDetailSchema, campaignMissingFields, promotionDetailsSchema, splitFee, sumCents } from "@gc/shared";
 import type { CampaignDetail } from "@gc/shared";
 
 import { forbidden, notFound } from "../lib/errors";
@@ -84,6 +84,7 @@ export function serializeCampaign(campaign: CampaignWithRelations): CampaignDeta
       isGrouped: campaign.isGrouped,
       campaignGoalType: campaign.campaignGoalType,
       campaignPromotionType: campaign.campaignPromotionType,
+      promotionDetails: promotionDetailsSchema.safeParse(campaign.promotionDetails).data ?? null,
       niches: campaign.niches,
       endedAt: campaign.endedAt?.toISOString() ?? null,
       description: campaign.description,

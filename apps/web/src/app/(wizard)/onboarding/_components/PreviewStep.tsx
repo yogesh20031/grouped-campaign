@@ -60,6 +60,11 @@ export function PreviewStep({ campaign }: { campaign: CampaignDetail }) {
           <PreviewRow label="Campaign type">{basics.isGrouped ? "UGC · Grouped campaign" : "UGC"}</PreviewRow>
           <PreviewRow label="Goal">{sanitizeEnum(basics.campaignGoalType)}</PreviewRow>
           <PreviewRow label="Promoting">{promotion && campaignProductMapping[promotion]?.title}</PreviewRow>
+          {basics.promotionDetails && (
+            <PreviewRow label="Product">
+              {[basics.promotionDetails.productDescription, basics.promotionDetails.productUrl].filter(Boolean).join(" · ")}
+            </PreviewRow>
+          )}
           <PreviewRow label="Niche">{basics.niches.join(", ")}</PreviewRow>
           <PreviewRow label="End date">{basics.endedAt && dayjs(basics.endedAt).format("MMM DD, YYYY")}</PreviewRow>
           <PreviewRow label="Usage rights">{usageRightsLabel(basics)}</PreviewRow>

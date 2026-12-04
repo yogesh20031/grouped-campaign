@@ -55,6 +55,29 @@ describe("draft", () => {
     expect(labels).not.toContain("Invited Brands");
   });
 
+  it("keeps the product details and asks for them when they're missing", async () => {
+    const { body: created } = await call(app, "POST", "/campaigns", organizer);
+    const id = created.campaign.id;
+    const physical = validBasics({ campaignPromotionType: "PHYSICAL_PRODUCT" });
+
+    const empty = await call(app, "PATCH", `/campaigns/${id}/basics`, organizer, physical);
+    const labels = empty.body.campaign.missingFields.map((field: { label: string }) => field.label);
+    expect(labels).toEqual(expect.arrayContaining(["Physical Product Name", "Physical Product Promotion URL"]));
+
+    const promotionDetails = { productUrl: "https://brewlab.test/oat-latte", productDescription: "Oat latte" };
+    const saved = await call(app, "PATCH", `/campaigns/${id}/basics`, organizer, { ...physical, promotionDetails });
+    expect(saved.body.campaign.basics.promotionDetails).toEqual(promotionDetails);
+    expect(saved.body.campaign.missingFields.map((field: { label: string }) => field.label)).not.toContain(
+      "Physical Product Name",
+    );
+
+    const badUrl = await call(app, "PATCH", `/campaigns/${id}/basics`, organizer, {
+      ...physical,
+      promotionDetails: { productUrl: "not a url", productDescription: "" },
+    });
+    expect(badUrl.status).toBe(400);
+  });
+
   it("saves a partly filled step", async () => {
     const { body: created } = await call(app, "POST", "/campaigns", organizer);
     const { status, body } = await call(

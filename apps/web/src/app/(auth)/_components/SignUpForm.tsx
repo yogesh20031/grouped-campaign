@@ -27,7 +27,9 @@ const ROLE_OPTIONS = [
   { value: UserRole.CREATOR, title: "Creator", description: "Make videos for brands and get paid" },
 ];
 
-export function SignUpForm({ invitationToken }: { invitationToken: string }) {
+type SignUpFormProps = { invitationToken: string; invitedEmail?: string };
+
+export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormProps) {
   const [state, formAction, isPending] = useActionState(signUpAction, EMPTY_FORM_STATE);
   const [role, setRole] = useState<UserRole>(UserRole.BUSINESS);
   const [category, setCategory] = useState("");
@@ -64,6 +66,7 @@ export function SignUpForm({ invitationToken }: { invitationToken: string }) {
       <TextField
         name="email"
         label="Email"
+        defaultValue={invitedEmail}
         type="email"
         autoComplete="email"
         placeholder={role === UserRole.BUSINESS ? "Your business email" : "name@company.com"}
