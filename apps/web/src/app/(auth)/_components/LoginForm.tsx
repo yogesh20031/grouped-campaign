@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { Button } from "@veel-inc/monoceros";
+import { Button } from "@gc/ui";
 
 import { loginAction } from "../actions";
 import { EMPTY_FORM_STATE } from "../form-state";

@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { FieldError, FieldLabel, Input } from "@veel-inc/monoceros";
+import { FieldError, FieldLabel, Input } from "@gc/ui";
 
 type TextFieldProps = Omit<ComponentProps<typeof Input>, "dataTestId" | "id"> & {
   name: string;

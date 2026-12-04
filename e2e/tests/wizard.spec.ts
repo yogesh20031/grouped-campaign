@@ -1,0 +1,133 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { logOut, signUpBrand, signUpCreator, uniqueEmail } from "./helpers";
+
+async function createDraft(page: Page) {
+  await page.getByTestId("create-campaign-button").click();
+  await page.waitForURL(/\/onboarding\/[0-9a-f-]+\/basics$/);
+}
+
+async function continueTo(page: Page, step: string) {
+  await page.getByTestId("wizard-continue").click();
+  await page.waitForURL(new RegExp(`/${step}$`));
+}
+
+async function fillBasics(page: Page) {
+  await page.getByText("Authentic Content", { exact: true }).click();
+  await page.getByText("In-Store Experience", { exact: true }).click();
+  await page.getByText("Food & Drink", { exact: true }).click();
+
+  await page.getByTestId("campaign-end-date-trigger").click();
+  await page.getByRole("button", { name: /next month/i }).click();
+  await page.getByRole("gridcell", { name: "15" }).getByRole("button").click();
+
+  await page.getByText("Configure Your Content Usage and Rights").click();
+  await page.getByText("Business-Owned", { exact: true }).click();
+  await page.getByText("Organic Social Posts", { exact: true }).click();
+  await page.getByText("1 year", { exact: true }).click();
+  await page.getByTestId("content-usage-rights-done-button").click();
+
+  await page.getByPlaceholder("Provide your campaign description").fill("A day at our coffee shop.");
+  await page.getByTestId("organizer-brief-input").fill("Film the espresso bar.");
+}
+
+async function fillVideoPreferences(page: Page) {
+  await page.getByText("Lifestyle", { exact: true }).click();
+  await page.getByText("Portrait", { exact: true }).click();
+  await page.getByText("30 seconds", { exact: true }).click();
+  await page.getByText("Full HD (1080p)", { exact: true }).click();
+  await page.getByPlaceholder("Provide the script for the video").fill("Start at the counter, end with a sip.");
+}
+
+test("a brand builds a grouped campaign, invites a brand, splits the fee and launches it", async ({ page }) => {
+  const creatorName = `Maya ${Date.now()}`;
+  await signUpCreator(page, { displayName: creatorName });
+  await logOut(page);
+  await signUpBrand(page);
+  await createDraft(page);
+
+  await expect(page.getByRole("heading", { name: "Campaign Basics Guide" })).toBeVisible();
+  await page.getByTestId("grouped-campaign-switch").click();
+  await expect(page.getByText("Added to your campaign: an")).toBeVisible();
+  await fillBasics(page);
+  await continueTo(page, "videoPreferences");
+
+  await fillVideoPreferences(page);
+  await continueTo(page, "creatorPreferences");
+
+  await page.getByTestId(`creator-card-${creatorName}`).click();
+  await expect(page.getByText("Selected Creators (1/10)")).toBeVisible();
+  await continueTo(page, "inviteBrands");
+
+  await page.getByTestId("invited-brand-0-name").fill("Bloom Florist");
+  await page.getByTestId("invited-brand-0-email").fill(uniqueEmail("bloom"));
+  await expect(page.getByTestId("invite-brands-summary")).toContainText("2 businesses in the video");
+  await continueTo(page, "rewards");
+
+  await page.getByTestId("fixed-reward-input").fill("100");
+  await expect(page.getByTestId("total-creator-fee")).toHaveText("$100");
+  await expect(page.getByTestId("organizer-share")).toHaveText("$50");
+  await expect(page.getByTestId("invited-brand-share")).toHaveText("$50");
+  await page.getByTestId("split-mode-CUSTOM").click();
+  await page.getByTestId("organizer-share-input").fill("70");
+  await expect(page.getByTestId("invited-brand-share")).toHaveText("$30");
+  await continueTo(page, "preview");
+
+  await expect(page.getByTestId("missing-fields")).toHaveCount(0);
+  await expect(page.getByText("Bloom Florist")).toBeVisible();
+  await expect(page.getByText(/You pay \$70, invited brands \$30 each/)).toBeVisible();
+
+  await page.getByTestId("launch-campaign-trigger").click();
+  await page.getByTestId("confirm-launch-button").click();
+  await expect(page.getByTestId("campaign-name-error")).toHaveText("Enter campaign name");
+  await page.getByTestId("campaign-name-input").fill("Saturday on Main Street");
+  await page.getByTestId("confirm-launch-button").click();
+
+  await page.waitForURL(/\/campaigns$/);
+  const row = page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" });
+  await expect(row).toContainText("Active");
+  await expect(row).toContainText("Grouped");
+  await expect(row).toContainText("$100");
+});
+
+test("a normal UGC campaign has no Invite Brands step and lists missing fields before launch", async ({ page }) => {
+  await signUpBrand(page);
+  await createDraft(page);
+  const basicsUrl = page.url();
+
+  await page.goto(basicsUrl.replace(/basics$/, "inviteBrands"));
+  await expect(page).toHaveURL(/\/basics$/);
+
+  await page.goto(basicsUrl.replace(/basics$/, "preview"));
+  const missing = page.getByTestId("missing-fields");
+  await expect(missing).toContainText("Campaign Goal");
+  await expect(missing).toContainText("Selected Creators");
+  await expect(missing).not.toContainText("Invited Brands");
+  await expect(page.getByTestId("launch-campaign-trigger")).toBeDisabled();
+
+  await page.getByTestId("wizard-save-exit").click();
+  await page.waitForURL(/\/campaigns$/);
+  await expect(page.getByText("Untitled campaign")).toBeVisible();
+});
+
+test("invite brands checks each email before saving", async ({ page }) => {
+  await signUpBrand(page);
+  await createDraft(page);
+  await page.getByTestId("grouped-campaign-switch").click();
+  await continueTo(page, "videoPreferences");
+  await page.goto(page.url().replace(/videoPreferences$/, "inviteBrands"));
+
+  await page.getByTestId("invited-brand-0-name").fill("Bloom Florist");
+  await page.getByTestId("invited-brand-0-email").fill("not-an-email");
+  await page.getByTestId("wizard-continue").click();
+  await expect(page.getByTestId("invited-brand-0-email-error")).toHaveText("Enter a valid email address");
+  await expect(page).toHaveURL(/\/inviteBrands$/);
+
+  await page.getByTestId("add-invited-brand").click();
+  await page.getByTestId("invited-brand-1-name").fill("Page Turner Books");
+  await page.getByTestId("invited-brand-1-email").fill("same@e2e.test");
+  await page.getByTestId("invited-brand-0-email").fill("same@e2e.test");
+  await page.getByTestId("wizard-continue").click();
+  await expect(page.getByText("Each brand needs a different email")).toBeVisible();
+});

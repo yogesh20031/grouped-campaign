@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { FieldError, FieldLabel, SelectableBadge } from "@veel-inc/monoceros";
+import { FieldError, FieldLabel, SelectableBadge } from "@gc/ui";
 
 type ChoiceChipsProps = {
   name: string;

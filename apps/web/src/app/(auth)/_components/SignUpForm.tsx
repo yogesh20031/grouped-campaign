@@ -14,7 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@veel-inc/monoceros";
+} from "@gc/ui";
 
 import { signUpAction } from "../actions";
 import { EMPTY_FORM_STATE } from "../form-state";

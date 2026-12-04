@@ -22,29 +22,39 @@ import { MAX_INVITED_BRANDS } from "../money";
 export const MIN_CASH_REWARD_CENTS = 5_000;
 export const MAX_CAMPAIGN_CREATORS = 10;
 
-const values = <T extends Record<string, string>>(source: T) => Object.values(source);
-const without = <T extends string>(all: T[], excluded: T) => all.filter((value) => value !== excluded);
+const without = <T extends string, Excluded extends T>(source: Record<string, T>, excluded: Excluded) =>
+  Object.values(source).filter((value): value is Exclude<T, Excluded> => value !== excluded);
 
-export const CAMPAIGN_GOALS = without(values(CampaignGoalType), CampaignGoalType.NONE);
+export const CAMPAIGN_GOALS = without(CampaignGoalType, CampaignGoalType.NONE);
 export const PROMOTION_TYPES = [
   CampaignPromotionType.PHYSICAL_PRODUCT,
   CampaignPromotionType.ONLINE_SERVICE,
   CampaignPromotionType.IN_STORE_EXPERIENCE,
 ];
-export const OWNERSHIP_TYPES = without(values(ContentOwnershipType), ContentOwnershipType.NONE);
-export const USAGE_RIGHT_TYPES = without(values(BusinessUsageRightType), BusinessUsageRightType.NONE);
-export const USAGE_DURATIONS = without(values(UsageDurationType), UsageDurationType.NONE);
+export const OWNERSHIP_TYPES = without(ContentOwnershipType, ContentOwnershipType.NONE);
+export const USAGE_RIGHT_TYPES = without(BusinessUsageRightType, BusinessUsageRightType.NONE);
+export const USAGE_DURATIONS = without(UsageDurationType, UsageDurationType.NONE);
 export const SHARING_PLATFORMS = [
   ThirdPartyPlatformType.INSTAGRAM,
   ThirdPartyPlatformType.TIKTOK,
   ThirdPartyPlatformType.YOUTUBE,
   ThirdPartyPlatformType.FACEBOOK,
 ];
-export const VIDEO_TYPES = without(values(CampaignVideoType), CampaignVideoType.NONE);
-export const VIDEO_ORIENTATIONS = without(values(VideoOrientationType), VideoOrientationType.NONE);
-export const VIDEO_DURATIONS = without(values(VideoDurationType), VideoDurationType.NONE);
-export const VIDEO_QUALITIES = without(values(VideoQualityType), VideoQualityType.NONE);
-export const CONTENT_DUE_BY = without(values(ContentDueByType), ContentDueByType.NONE);
+export const VIDEO_TYPES = without(CampaignVideoType, CampaignVideoType.NONE);
+export const VIDEO_ORIENTATIONS = without(VideoOrientationType, VideoOrientationType.NONE);
+export const VIDEO_DURATIONS = without(VideoDurationType, VideoDurationType.NONE);
+export const VIDEO_QUALITIES = without(VideoQualityType, VideoQualityType.NONE);
+export const CONTENT_DUE_BY = without(ContentDueByType, ContentDueByType.NONE);
+
+export const WIZARD_STEPS = {
+  BASICS: "basics",
+  VIDEO_PREFERENCES: "videoPreferences",
+  CREATOR_PREFERENCES: "creatorPreferences",
+  INVITE_BRANDS: "inviteBrands",
+  REWARDS: "rewards",
+  PREVIEW: "preview",
+} as const;
+export type WizardStep = (typeof WIZARD_STEPS)[keyof typeof WIZARD_STEPS];
 
 const cents = z.number().int().min(0).max(100_000_000);
 const isoDate = z.iso.datetime({ offset: true });
@@ -168,7 +178,7 @@ export const campaignDetailSchema = z.object({
     contentDueBy: z.string().nullable(),
     participationType: z.string(),
   }),
-  missingFields: z.array(z.object({ step: z.string(), label: z.string() })),
+  missingFields: z.array(z.object({ step: z.enum(WIZARD_STEPS), label: z.string() })),
 });
 export type CampaignDetail = z.infer<typeof campaignDetailSchema>;
 
@@ -196,15 +206,6 @@ export const creatorDirectoryResponseSchema = z.object({
   creators: z.array(creatorDirectoryItemSchema),
 });
 
-export const WIZARD_STEPS = {
-  BASICS: "basics",
-  VIDEO_PREFERENCES: "videoPreferences",
-  CREATOR_PREFERENCES: "creatorPreferences",
-  INVITE_BRANDS: "inviteBrands",
-  REWARDS: "rewards",
-  PREVIEW: "preview",
-} as const;
-export type WizardStep = (typeof WIZARD_STEPS)[keyof typeof WIZARD_STEPS];
 
 export const WIZARD_STEP_LABELS: Record<WizardStep, string> = {
   basics: "Campaign Basics",

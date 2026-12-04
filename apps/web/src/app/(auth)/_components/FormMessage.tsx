@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from "@veel-inc/monoceros";
+import { Alert, AlertDescription } from "@gc/ui";
 
 export function FormMessage({ message }: { message: string | null }) {
   if (!message) return null;

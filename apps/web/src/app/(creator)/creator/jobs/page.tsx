@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@veel-inc/monoceros";
+import { Card, CardContent } from "@gc/ui";
 
 export default function CreatorJobsPage() {
   return (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Badge, Button } from "@veel-inc/monoceros";
+import { Badge, Button } from "@gc/ui";
 
 import { logoutAction } from "@/app/(auth)/actions";
 

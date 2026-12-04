@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Card, CardContent } from "@veel-inc/monoceros";
+import { Card, CardContent } from "@gc/ui";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (

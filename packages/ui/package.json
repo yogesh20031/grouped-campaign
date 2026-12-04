@@ -1,9 +1,9 @@
 {
-  "name": "@veel-inc/monoceros",
+  "name": "@gc/ui",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The parts of Veel's monoceros UI library that this app uses. See copied-from-monoceros.json for the list.",
+  "description": "This project's own UI components. A copy, not linked to any other repo or package.",
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css"

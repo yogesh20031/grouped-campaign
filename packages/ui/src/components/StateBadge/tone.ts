@@ -1,15 +1,15 @@
 /**
- * Semantic tones for status pills and callouts, mapped onto monoceros `Badge`
+ * Semantic tones for status pills and callouts, mapped onto `Badge`
  * variants and onto text colours for use as prose (a stat card's delta line,
  * a copy button's confirmation state).
  */
 export type Tone = "primary" | "success" | "warning" | "destructive" | "muted";
 
 /**
- * Tones onto monoceros Badge variants, the soft treatment throughout. A
+ * Tones onto Badge variants, the soft treatment throughout. A
  * column of these stacked vertically turns saturated fills on
  * `warning`/`destructive` into a traffic light — the `*Soft` variants exist
- * in monoceros for exactly this.
+ * here for exactly this.
  */
 export const TONE_BADGE: Record<
   Tone,

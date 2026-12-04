@@ -10,7 +10,7 @@ The full plan is in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 |---|---|
 | `apps/api` | Backend: Fastify, TypeScript, Zod. Deploys to Render. |
 | `apps/web` | Frontend: Next.js. Deploys to Vercel. (in progress) |
-| `packages/monoceros` | The parts of Veel's UI library the app uses. |
+| `packages/ui` | `@gc/ui`, the app's UI components (a standalone copy, not linked to any other repo). |
 | `packages/db` | Prisma schema, migrations and seed. Postgres on Neon. |
 | `packages/shared` | Enums, validation schemas and money math used by both apps. |
 

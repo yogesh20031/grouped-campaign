@@ -12,6 +12,17 @@ export const CampaignType = {
 } as const;
 export type CampaignType = (typeof CampaignType)[keyof typeof CampaignType];
 
+// The campaign lifecycle stored in our database (merope's CampaignStatusType has no DRAFT).
+export const CampaignStatus = {
+  DRAFT: "DRAFT",
+  SCHEDULED: "SCHEDULED",
+  ACTIVE: "ACTIVE",
+  COMPLETED: "COMPLETED",
+  EXPIRED: "EXPIRED",
+  INACTIVE: "INACTIVE",
+} as const;
+export type CampaignStatus = (typeof CampaignStatus)[keyof typeof CampaignStatus];
+
 export const CampaignStatusType = {
   ACTIVE: "ACTIVE",
   COMPLETED: "COMPLETED",
@@ -188,6 +199,23 @@ export const CampaignUserStatusType = {
   REJECTED: "REJECTED",
 } as const;
 export type CampaignUserStatusType = (typeof CampaignUserStatusType)[keyof typeof CampaignUserStatusType];
+
+export const PartnershipDurationType = {
+  ANNUAL: "ANNUAL",
+  MONTHLY: "MONTHLY",
+  QUARTERLY: "QUARTERLY",
+  SEMI_ANNUAL: "SEMI_ANNUAL",
+} as const;
+export type PartnershipDurationType = (typeof PartnershipDurationType)[keyof typeof PartnershipDurationType];
+
+export const DeliveryFrequencyType = {
+  BI_WEEKLY: "BI_WEEKLY",
+  MONTHLY: "MONTHLY",
+  NONE: "NONE",
+  QUARTERLY: "QUARTERLY",
+  WEEKLY: "WEEKLY",
+} as const;
+export type DeliveryFrequencyType = (typeof DeliveryFrequencyType)[keyof typeof DeliveryFrequencyType];
 
 // Added for this project.
 

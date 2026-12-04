@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Button, Card, CardContent } from "@veel-inc/monoceros";
+import { Button, Card, CardContent } from "@gc/ui";
 
 import { getSessionUser, homePathFor } from "@/lib/session";
 
