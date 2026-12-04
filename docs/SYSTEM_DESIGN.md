@@ -189,7 +189,7 @@ apps/
 packages/
   db/                  Prisma schema, migrations, seed       → Neon
   shared/              enums, Zod schemas, money math (used by web and api)
-  monoceros/           Veel UI library, copied from the-pleiades
+  monoceros/           the parts of Veel's UI library this app uses, copied from the-pleiades
 docs/
   SYSTEM_DESIGN.md     this file
   PAYMENT_FLOW.md      written during the build, from section 14
@@ -236,8 +236,8 @@ Route names follow merope so copied components need few edits.
 
 **How the copy works**
 
-1. Copy `packages/monoceros` whole into this repo with the same package name `@veel-inc/monoceros`, and wire it into Next.js the way atlas does (`@import "@veel-inc/monoceros/styles.css"`, `withMonocerosLink`).
-2. Copy the merope step "View" components. They are mostly presentational and take props, so they keep working.
+1. Copy only the monoceros components the screens use, plus the files they depend on, into `packages/monoceros` with the same package name `@veel-inc/monoceros`. Next.js compiles it from source (`transpilePackages`) and the app imports its theme with `@import "@veel-inc/monoceros/styles.css"`.
+2. Copy only the merope files each screen needs, starting with the step "View" components. They are mostly presentational and take props, so they keep working.
 3. Copy the enums they use into `packages/shared` with the same names and values (`CampaignType`, `CampaignGoalType`, `CampaignVideoType`, `VideoOrientationType`, `VideoDurationType`, `VideoQualityType`, `ContentOwnershipType`, `BusinessUsageRightType`, `UsageDurationType`, `SharingPersonaType`, `ContentDueByType`, `CampaignStatusType`, `CampaignUserStatusType`, `BusinessVideoActionType`). A small `@/gql/enums` alias re-exports them so imports in copied files stay the same.
 4. Replace merope's data layer (Apollo hooks, GraphQL mutations, zustand slices tied to GraphQL) with hooks that call our REST API.
 
@@ -494,7 +494,7 @@ What I need from you to deploy: a GitHub repo for this folder, and accounts on N
 | 5 | A brand that signs up directly gets the Starter plan for free | The organizer must be "subscribed" and there is no billing yet | |
 | 6 | Fee change after publishing is left for later | It is the most complex rule and not in your requirements list | It is in the prototype, so tell me if you need it in v1 |
 | 7 | "Nearby on Veel" list and one-brand-per-category left for later | Your requirement is invitation by email link | |
-| 8 | **On hold:** copying monoceros and merope components | You asked for the same UI, but the GitHub repo is **public** and this is Veel's private code. Until you decide, the frontend is built with its own components that follow the same wording and layout | Make the repo private and I copy them in, or confirm you are allowed to publish them |
+| 8 | Monoceros and merope are copied in, but **only the parts the app uses** | Your decision. `packages/monoceros` holds 55 of the 121 component folders; `copied-from-monoceros.json` lists every copied file. Not pushed yet: the repo is public | Make the repo private, or push this part yourself |
 | 11 | `docs/reference/` (research PDF, backend prompt, prototype) is not pushed | The repo is public and these are internal Veel documents | Tell me if they should be pushed |
 | 9 | Cloudflare R2 for videos, Resend for email | Both have free tiers and simple setup | |
 | 10 | The grouped switch sits at the top of Campaign Basics, off by default | It is the first step, so the stepper is right from the start | Tell me if it should be on the campaign type screen or in Rewards instead |

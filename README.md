@@ -10,6 +10,7 @@ The full plan is in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 |---|---|
 | `apps/api` | Backend: Fastify, TypeScript, Zod. Deploys to Render. |
 | `apps/web` | Frontend: Next.js. Deploys to Vercel. (in progress) |
+| `packages/monoceros` | The parts of Veel's UI library the app uses. |
 | `packages/db` | Prisma schema, migrations and seed. Postgres on Neon. |
 | `packages/shared` | Enums, validation schemas and money math used by both apps. |
 
@@ -26,6 +27,7 @@ pnpm db:start                      # terminal 1: local Postgres on port 5433
 pnpm db:migrate                    # terminal 2: create the tables
 pnpm db:seed                       # demo brands and creators
 pnpm --filter api dev              # API on http://localhost:4000
+pnpm --filter web dev              # web app on http://localhost:3000
 ```
 
 Demo accounts from the seed (password is your `SEED_PASSWORD`):
