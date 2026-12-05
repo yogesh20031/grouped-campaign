@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
-import { invitationPreviewResponseSchema, invitationTokenSchema } from "@gc/shared";
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent } from "@gc/ui";
 
 import { logoutAction } from "@/app/(auth)/actions";
-import { apiFetch } from "@/lib/api";
+import { invitationAuthPath, loadInvitationPreview } from "@/lib/invitation";
 import { getSessionUser } from "@/lib/session";
 
 import { InvitationDetails } from "./_components/InvitationDetails";
@@ -21,14 +21,9 @@ const CLOSED_MESSAGES = {
 
 export default async function InvitationPage({ params }: InvitationPageProps) {
   const { token } = await params;
-  const parsedToken = invitationTokenSchema.safeParse(token);
-  const result = parsedToken.success
-    ? await apiFetch(`/invitations/${parsedToken.data}`, {
-        schema: invitationPreviewResponseSchema,
-      })
-    : null;
+  const invitation = await loadInvitationPreview(token);
 
-  if (!result?.ok) {
+  if (!invitation) {
     return (
       <Alert variant="destructive" data-testid="invitation-invalid">
         <AlertTitle>This invite link isn&apos;t valid</AlertTitle>
@@ -39,8 +34,8 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
     );
   }
 
-  const { invitation } = result.data;
   const user = await getSessionUser();
+  if (!user && invitation.status === "PENDING") redirect(invitationAuthPath(token, invitation));
   const isInvitedUser = user?.email.toLowerCase() === invitation.email.toLowerCase();
 
   return (
@@ -57,17 +52,6 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
           <Button asChild className="w-full" dataTestId="go-to-campaigns">
             <Link href="/campaigns">Go to your campaigns</Link>
           </Button>
-        )}
-
-        {invitation.status === "PENDING" && !user && (
-          <div className="space-y-3">
-            <Button asChild className="w-full" dataTestId="invitation-sign-up">
-              <Link href={`/sign-up?invitation=${token}`}>Create an account to accept</Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full" dataTestId="invitation-log-in">
-              <Link href={`/login?invitation=${token}`}>I already have an account</Link>
-            </Button>
-          </div>
         )}
 
         {invitation.status === "PENDING" && user && !isInvitedUser && (

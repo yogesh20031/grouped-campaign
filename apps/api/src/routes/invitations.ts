@@ -75,7 +75,7 @@ async function requireInvitedBrand(request: Parameters<typeof requireBusiness>[0
   return { user, business, invitation };
 }
 
-function toPreview(invitation: InvitationWithCampaign): InvitationPreview {
+function toPreview(invitation: InvitationWithCampaign, hasAccount: boolean): InvitationPreview {
   const { campaignBrand } = invitation;
   const { campaign } = campaignBrand;
   const organizer = campaign.brands.find((brand) => brand.role === CampaignBrandRole.ORGANIZER);
@@ -105,6 +105,7 @@ function toPreview(invitation: InvitationWithCampaign): InvitationPreview {
   return {
     status: effectiveStatus(invitation),
     email: invitation.email,
+    hasAccount,
     invitedName: campaignBrand.invitedName ?? "",
     expiresAt: invitation.expiresAt.toISOString(),
     campaign: {
@@ -126,7 +127,13 @@ export async function invitationRoutes(app: FastifyInstance) {
   // Public on purpose: the brand reads the invite before it has an account.
   app.get("/invitations/:token", async (request): Promise<{ invitation: InvitationPreview }> => {
     const { token } = tokenParams.parse(request.params);
-    return { invitation: toPreview(await loadInvitation(token)) };
+    const invitation = await loadInvitation(token);
+    // Only someone holding the emailed token learns this, and only for the email it was sent to.
+    const account = await prisma.user.findUnique({
+      where: { email: invitation.email.toLowerCase() },
+      select: { id: true },
+    });
+    return { invitation: toPreview(invitation, account !== null) };
   });
 
   app.post("/invitations/:token/accept", async (request) => {

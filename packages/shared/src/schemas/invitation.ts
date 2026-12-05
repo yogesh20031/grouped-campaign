@@ -19,6 +19,8 @@ export const invitationTokenSchema = z
 export const invitationPreviewSchema = z.object({
   status: z.enum(INVITATION_STATUSES),
   email: z.string(),
+  // Whether the invited email already has a Veel account, so the link can send them to log in or sign up.
+  hasAccount: z.boolean(),
   invitedName: z.string(),
   expiresAt: z.string(),
   campaign: z.object({

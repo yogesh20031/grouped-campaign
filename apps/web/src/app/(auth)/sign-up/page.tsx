@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { invitationPreviewResponseSchema, invitationTokenSchema } from "@gc/shared";
-
-import { apiFetch } from "@/lib/api";
+import { invitationAuthPath, invitationLine, loadInvitationPreview } from "@/lib/invitation";
 import { getSessionUser, homePathFor } from "@/lib/session";
 
 import { SignUpForm } from "../_components/SignUpForm";
@@ -10,31 +8,27 @@ import { SignUpForm } from "../_components/SignUpForm";
 type SignUpPageProps = { searchParams: Promise<{ invitation?: string }> };
 
 export default async function SignUpPage({ searchParams }: SignUpPageProps) {
-  const { invitation = "" } = await searchParams;
+  const { invitation: token = "" } = await searchParams;
   const user = await getSessionUser();
-  if (user) redirect(invitation ? `/invitation/${invitation}` : homePathFor(user));
+  if (user) redirect(token ? `/invitation/${token}` : homePathFor(user));
 
-  const invitedEmail = await invitedEmailFor(invitation);
+  const invitation = token ? await loadInvitationPreview(token) : null;
+  if (invitation?.status === "PENDING" && invitation.hasAccount) {
+    redirect(invitationAuthPath(token, invitation));
+  }
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Create your account</h1>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm" data-testid="sign-up-subtitle">
           {invitation
-            ? "Sign up to join the campaign you were invited to."
+            ? `${invitationLine(invitation)} Create your account to see the invite and join.`
             : "Sign up as a brand or as a creator."}
         </p>
       </div>
-      <SignUpForm invitationToken={invitation} invitedEmail={invitedEmail} />
+      {/* The invite can only be accepted from the invited address, so it's filled in and locked. */}
+      <SignUpForm invitationToken={token} invitedEmail={invitation?.email ?? ""} />
     </div>
   );
-}
-
-// Fills in the email the invite went to, since the invite can only be accepted from that address.
-async function invitedEmailFor(invitation: string) {
-  const token = invitationTokenSchema.safeParse(invitation);
-  if (!token.success) return "";
-  const result = await apiFetch(`/invitations/${token.data}`, { schema: invitationPreviewResponseSchema });
-  return result.ok ? result.data.invitation.email : "";
 }

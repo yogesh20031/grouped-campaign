@@ -12,7 +12,9 @@ import { EMPTY_FORM_STATE } from "../form-state";
 import { FormMessage } from "./FormMessage";
 import { TextField } from "./TextField";
 
-export function LoginForm({ invitationToken }: { invitationToken: string }) {
+type LoginFormProps = { invitationToken: string; invitedEmail?: string };
+
+export function LoginForm({ invitationToken, invitedEmail = "" }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(loginAction, EMPTY_FORM_STATE);
   const signUpHref = invitationToken ? `/sign-up?invitation=${invitationToken}` : "/sign-up";
 
@@ -26,6 +28,7 @@ export function LoginForm({ invitationToken }: { invitationToken: string }) {
         type="email"
         autoComplete="email"
         placeholder="name@company.com"
+        defaultValue={invitedEmail}
         error={state.fields.email}
       />
       <TextField

@@ -62,10 +62,12 @@ async function fillVideoPreferences(page: Page) {
 test("a brand builds a grouped campaign, invites a brand, splits the fee and launches it", async ({
   page,
 }) => {
+  // This test runs the whole grouped flow, from the wizard to the creator being paid.
+  test.setTimeout(90_000);
   const creatorName = `Maya ${Date.now()}`;
   const creatorEmail = await signUpCreator(page, { displayName: creatorName });
   await logOut(page);
-  await signUpBrand(page);
+  const organizerEmail = await signUpBrand(page);
   await createDraft(page);
 
   await expect(page.getByRole("heading", { name: "Campaign Basics Guide" })).toBeVisible();
@@ -115,20 +117,14 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await expect(row).toContainText("Grouped");
   await expect(row).toContainText("$100");
 
-  // The invited brand opens the emailed link, signs up with the invited email and joins.
+  // The invited brand has no account yet, so the emailed link goes straight to sign up.
   await logOut(page);
   const invitationPath = invitationPathFor(bloomEmail);
   await page.goto(invitationPath);
-  await expect(page.getByTestId("invitation-title")).toHaveText(
-    "Brew Lab invited you to “Saturday on Main Street”",
+  await page.waitForURL(/\/sign-up\?invitation=/);
+  await expect(page.getByTestId("sign-up-subtitle")).toContainText(
+    "Brew Lab invited you to “Saturday on Main Street”.",
   );
-  await expect(page.getByTestId("invitation-share")).toHaveText("$30");
-  await expect(page.getByTestId("invitation-host-scripts")).toContainText("Brew Lab");
-  await expect(page.getByTestId("invitation-host-scripts")).toContainText(
-    "Start at the counter, end with a sip.",
-  );
-
-  await page.getByTestId("invitation-sign-up").click();
   await expect(page.getByLabel("Email")).toHaveValue(bloomEmail);
   await expect(page.getByLabel("Email")).not.toBeEditable();
   await page.getByLabel("Full name").fill("Rosa Bloom");
@@ -139,6 +135,14 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await page.getByRole("button", { name: "Create account" }).click();
 
   await page.waitForURL(`**${invitationPath}`);
+  await expect(page.getByTestId("invitation-title")).toHaveText(
+    "Brew Lab invited you to “Saturday on Main Street”",
+  );
+  await expect(page.getByTestId("invitation-share")).toHaveText("$30");
+  await expect(page.getByTestId("invitation-host-scripts")).toContainText("Brew Lab");
+  await expect(page.getByTestId("invitation-host-scripts")).toContainText(
+    "Start at the counter, end with a sip.",
+  );
   await page.getByTestId("invitation-brief-input").fill("Show our peonies on the counter.");
   await page.getByTestId("accept-invitation").click();
   await page.waitForURL(/\/campaigns$/);
@@ -206,13 +210,59 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await page.goto(brandsUrl.replace(/brands$/, "creators"));
   await expect(page.getByTestId(`creator-row-${creatorName}`)).toContainText("Active");
 
-  // A partner brand sees the video in the Content tab and can open it.
+  // The partner brand opens the review screen from the Content tab and asks for changes.
   await page.goto(brandsUrl.replace(/brands$/, "content"));
-  await page.getByTestId(`watch-video-${creatorName}`).click();
-  const player = page.getByRole("dialog").getByTestId("video-player");
-  await expect(player).toBeVisible();
+  await page.getByTestId(`review-video-${creatorName}`).click();
+  await page.waitForURL(/\/campaigns\/review\/[0-9a-f-]+$/);
+  const reviewUrl = page.url();
+  await expect(page.getByTestId("review-status")).toHaveText("Pending Review");
+  const player = page.getByTestId("review-player").locator("video");
   const playback = await page.request.get((await player.getAttribute("src")) ?? "");
   expect(playback.status()).toBe(200);
+  await page.getByRole("button", { name: "Ask for Revision" }).click();
+  await page.getByTestId("revision-message").fill("Show the peonies up close.");
+  await page.getByTestId("revision-submit").click();
+  await expect(page.getByTestId("review-status")).toHaveText("Revision Requested");
+
+  // The creator reads the request and uploads a new version.
+  await logOut(page);
+  await logIn(page, creatorEmail);
+  await page.waitForURL("**/creator/jobs");
+  await expect(job.getByTestId("video-review-status")).toHaveText("Changes requested");
+  await expect(job).toContainText("Show the peonies up close.");
+  await job.getByTestId("video-file-input").setInputFiles({
+    name: "saturday-v2.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("a second tiny stand-in for a real video file"),
+  });
+  await expect(job.getByTestId("video-review-status")).toHaveText("Waiting for review");
+  await expect(job.getByTestId("submitted-video")).toContainText("Version 2");
+
+  // Each brand approves, then pays its half of the $100 reward.
+  for (const brandEmail of [bloomEmail, organizerEmail]) {
+    await logOut(page);
+    await logIn(page, brandEmail);
+    await page.waitForURL(/\/campaigns$/);
+    await page.goto(reviewUrl);
+    await expect(page.getByTestId("review-status")).toHaveText("Pending Review");
+    await page.getByTestId("approve-video").click();
+    await expect(page.getByTestId("review-status")).toHaveText("Approved");
+    await expect(page.getByTestId("payment-required")).toBeVisible();
+    await page.getByTestId("pay-video").click();
+    await expect(page.getByTestId("review-status")).toHaveText("Paid");
+    const download = page.getByTestId("download-video");
+    const file = await page.request.get((await download.getAttribute("href")) ?? "");
+    expect(file.headers()["content-disposition"]).toContain("saturday-v2.mp4");
+  }
+  await expect(page.getByLabel("Brand approvals")).toContainText(
+    "Every brand has paid, so the creator has been paid.",
+  );
+
+  await logOut(page);
+  await logIn(page, creatorEmail);
+  await page.waitForURL("**/creator/jobs");
+  await expect(job.getByTestId("job-status")).toHaveText("Paid");
+  await expect(job.getByTestId("video-paid")).toContainText("$92.50");
 });
 
 test("a brand can switch the list view, search and delete a draft", async ({ page }) => {
@@ -283,4 +333,123 @@ test("invite brands checks each email before saving", async ({ page }) => {
   await page.getByTestId("invited-brand-0-email").fill("same@e2e.test");
   await page.getByTestId("wizard-continue").click();
   await expect(page.getByText("Each brand needs a different email")).toBeVisible();
+});
+
+test("a brand rejects a video with reasons and the creator sees why", async ({ page }) => {
+  test.setTimeout(60_000);
+  const creatorName = `Leo ${Date.now()}`;
+  const creatorEmail = await signUpCreator(page, { displayName: creatorName });
+  await logOut(page);
+  const brandEmail = await signUpBrand(page);
+  await createDraft(page);
+  await fillBasics(page);
+  await continueTo(page, "videoPreferences");
+  await fillVideoPreferences(page);
+  await continueTo(page, "creatorPreferences");
+  await page.getByTestId(`creator-card-${creatorName}`).click();
+  await continueTo(page, "rewards");
+  await page.getByTestId("fixed-reward-input").fill("80");
+  await continueTo(page, "preview");
+  await page.getByTestId("launch-campaign-trigger").click();
+  await page.getByTestId("campaign-name-input").fill("Sunday market");
+  await page.getByTestId("confirm-launch-button").click();
+  await page.waitForURL(/\/campaigns$/);
+
+  await logOut(page);
+  await logIn(page, creatorEmail);
+  await page.waitForURL("**/creator/jobs");
+  const job = page.getByRole("listitem").filter({ hasText: "Sunday market" });
+  await job.getByTestId("accept-job").click();
+  await job.getByTestId("video-file-input").setInputFiles({
+    name: "market.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("a tiny stand-in for a real video file"),
+  });
+  await expect(job.getByTestId("video-review-status")).toHaveText("Waiting for review");
+
+  await logOut(page);
+  await logIn(page, brandEmail);
+  await page.waitForURL(/\/campaigns$/);
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Sunday market" })
+    .getByText("Creators")
+    .click();
+  await page.getByTestId("overview-tab-content").click();
+  await page.getByTestId(`review-video-${creatorName}`).click();
+  await page.waitForURL(/\/campaigns\/review\/[0-9a-f-]+$/);
+
+  await page.getByRole("button", { name: "Reject" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByTestId("reject-submit").click();
+  await expect(dialog.getByRole("alert")).toHaveText("Select at least one reason");
+  await dialog.getByTestId("reject-reason-LOW_QUALITY").click();
+  await dialog.getByTestId("reject-reason-OTHERS").click();
+  await dialog.getByTestId("reject-other-reason").fill("The stall is closed in the video.");
+  await dialog.getByTestId("reject-submit").click();
+  await expect(page.getByTestId("review-status")).toHaveText("Rejected");
+  await expect(page.getByTestId("video-rejected")).toContainText("Poor video or audio quality");
+  await expect(page.getByTestId("approve-video")).toHaveCount(0);
+
+  await page.getByRole("link", { name: /content/ }).click();
+  await expect(page.getByTestId(`review-video-${creatorName}`)).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: creatorName })).toContainText("Rejected");
+
+  await logOut(page);
+  await logIn(page, creatorEmail);
+  await page.waitForURL("**/creator/jobs");
+  await expect(job.getByTestId("job-status")).toHaveText("Video rejected");
+  await expect(job.getByTestId("video-rejection")).toContainText(
+    "The stall is closed in the video.",
+  );
+  await expect(job.getByTestId("upload-video")).toHaveCount(0);
+});
+
+test("an invite to an email that already has an account goes to log in", async ({ page }) => {
+  const creatorName = `Ivy ${Date.now()}`;
+  await signUpCreator(page, { displayName: creatorName });
+  await logOut(page);
+  const partnerEmail = await signUpBrand(page, { businessName: "Corner Books" });
+  await logOut(page);
+  await signUpBrand(page);
+  await createDraft(page);
+  await page.getByTestId("grouped-campaign-switch").click();
+  await fillBasics(page);
+  await continueTo(page, "videoPreferences");
+  await fillVideoPreferences(page);
+  await continueTo(page, "creatorPreferences");
+  await page.getByTestId(`creator-card-${creatorName}`).click();
+  await continueTo(page, "inviteBrands");
+  await page.getByTestId("invited-brand-0-name").fill("Corner Books");
+  await page.getByTestId("invited-brand-0-email").fill(partnerEmail);
+  await continueTo(page, "rewards");
+  await page.getByTestId("fixed-reward-input").fill("60");
+  await continueTo(page, "preview");
+  await page.getByTestId("launch-campaign-trigger").click();
+  await page.getByTestId("campaign-name-input").fill("Book fair");
+  await page.getByTestId("confirm-launch-button").click();
+  await page.waitForURL(/\/campaigns$/);
+
+  await logOut(page);
+  const invitationPath = invitationPathFor(partnerEmail);
+  await page.goto(invitationPath);
+  await page.waitForURL(/\/login\?invitation=/);
+  await expect(page.getByTestId("login-subtitle")).toContainText(
+    "Brew Lab invited you to “Book fair”.",
+  );
+  await expect(page.getByLabel("Email")).toHaveValue(partnerEmail);
+
+  // Sign up with the same invite link is sent back to log in.
+  await page.goto(`/sign-up${new URL(page.url()).search}`);
+  await page.waitForURL(/\/login\?invitation=/);
+
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByTestId("login-submit-button").click();
+  await page.waitForURL(`**${invitationPath}`);
+  await expect(page.getByTestId("invitation-title")).toHaveText(
+    "Brew Lab invited you to “Book fair”",
+  );
+  await page.getByTestId("accept-invitation").click();
+  await page.waitForURL(/\/campaigns$/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Book fair" })).toBeVisible();
 });

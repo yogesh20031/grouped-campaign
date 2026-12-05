@@ -89,6 +89,7 @@ describe("invite page", () => {
     expect(response.json().invitation).toMatchObject({
       status: "PENDING",
       email: BELLA.email,
+      hasAccount: false,
       invitedName: BELLA.name,
       campaign: {
         name: "A Saturday in my neighborhood",
@@ -114,6 +115,15 @@ describe("invite page", () => {
       { brandName: "Brew Lab", script: "My perfect Saturday starts here." },
       { brandName: "Bella's Bakery", script: "Show the cinnamon buns by the window." },
     ]);
+  });
+
+  it("tells the link whether the invited email already has an account", async () => {
+    const token = invitationTokenFor(BELLA.email);
+    await signUp(app, bellaSignUp({ invitationToken: token }));
+    expect((await preview(token)).json().invitation.hasAccount).toBe(true);
+    expect((await preview(invitationTokenFor(PAGE.email))).json().invitation.hasAccount).toBe(
+      false,
+    );
   });
 
   it("rejects a made-up token", async () => {
