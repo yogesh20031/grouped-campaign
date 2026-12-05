@@ -45,3 +45,48 @@ pnpm test
 ```
 
 The API tests start their own Postgres on port 5434 and apply the migrations.
+
+## Deploy
+
+Database on Neon, API on Render, web app on Vercel, all in Singapore. You create the accounts and paste
+the secrets into each dashboard; nothing secret is stored in git.
+
+### 1. Neon (database)
+
+1. Create a project in region **AWS Asia Pacific (Singapore)**.
+2. From **Connect**, copy two connection strings:
+   - **Pooled** (host has `-pooler`) → used as `DATABASE_URL`.
+   - **Direct** (pooling switched off) → used as `DIRECT_URL`, for migrations.
+
+### 2. Render (API)
+
+1. **New → Blueprint**, pick this GitHub repo. Render reads `render.yaml`.
+2. Fill in what it asks for:
+   - `DATABASE_URL`, `DIRECT_URL`: from Neon.
+   - `WEB_ORIGIN`, `WEB_URL`: the Vercel URL from step 3 (for now `https://example.com`, update after step 3).
+   - `RESEND_API_KEY`: leave empty until you have one. Without it, invite emails are written to the Render log.
+3. Deploy. Migrations run on start. Check `https://<your-api>.onrender.com/health` returns `{"status":"ok"}`.
+
+The free plan sleeps after 15 idle minutes, so the first request after a pause takes about a minute.
+
+### 3. Vercel (web)
+
+1. **Add New → Project**, import this repo, set **Root Directory** to `apps/web`.
+   `apps/web/vercel.json` sets the install and build commands and the Singapore region.
+2. Environment variable `API_URL` = the Render URL, e.g. `https://grouped-campaign-api.onrender.com`.
+3. Deploy, then put the Vercel URL into Render's `WEB_ORIGIN` and `WEB_URL` (invite links use `WEB_URL`).
+
+### 4. Demo data (optional)
+
+Adds the demo brands and creators so a new brand has creators to pick. Run from your machine with the
+**direct** Neon string; it only adds or updates the demo accounts:
+
+```sh
+DATABASE_URL="<neon direct>" DIRECT_URL="<neon direct>" SEED_PASSWORD="<pick one>" pnpm db:seed
+```
+
+### 5. Real emails (optional)
+
+Create a key at resend.com and set `RESEND_API_KEY` on Render. Until you verify a domain in Resend, its test
+sender `onboarding@resend.dev` only delivers to the email your Resend account uses; after verifying, set
+`EMAIL_FROM` to an address on that domain.

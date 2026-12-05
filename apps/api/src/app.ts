@@ -16,7 +16,7 @@ import { invitationRoutes } from "./routes/invitations";
 type AppDependencies = { mailer?: Mailer };
 
 export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
-  const app = Fastify({ logger: env.NODE_ENV === "development" });
+  const app = Fastify({ logger: env.NODE_ENV !== "test" });
 
   await app.register(cors, { origin: env.WEB_ORIGIN.split(",").map((origin) => origin.trim()) });
   await app.register(jwt, { secret: env.JWT_SECRET });

@@ -1,0 +1,36 @@
+# Render Blueprint for the API. In Render: New → Blueprint → pick this repo.
+# Values marked sync: false are asked for once in the Render dashboard; they never live in git.
+services:
+  - type: web
+    name: grouped-campaign-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: .
+    # npx runs the pinned pnpm; the corepack that ships with Node can't start pnpm 12.
+    buildCommand: >-
+      npx --yes pnpm@12.3.4 install --frozen-lockfile --filter api... &&
+      npx --yes pnpm@12.3.4 --filter @gc/db generate &&
+      npx --yes pnpm@12.3.4 --filter api build
+    # The free plan has no pre-deploy step, so migrations run right before the server starts.
+    startCommand: npx --yes pnpm@12.3.4 --filter @gc/db migrate:deploy && npx --yes pnpm@12.3.4 --filter api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: WEB_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: Veel <onboarding@resend.dev>
