@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "@gc/ui";
 
+import { submitWithoutReset } from "@/helpers/submitWithoutReset";
+
 import { signUpAction } from "../actions";
 import { EMPTY_FORM_STATE } from "../form-state";
 import { ChoiceChips } from "./ChoiceChips";
@@ -23,7 +25,11 @@ import { FormMessage } from "./FormMessage";
 import { TextField } from "./TextField";
 
 const ROLE_OPTIONS = [
-  { value: UserRole.BUSINESS, title: "Brand", description: "Create campaigns and work with creators" },
+  {
+    value: UserRole.BUSINESS,
+    title: "Brand",
+    description: "Create campaigns and work with creators",
+  },
   { value: UserRole.CREATOR, title: "Creator", description: "Make videos for brands and get paid" },
 ];
 
@@ -34,10 +40,11 @@ export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormPro
   const [role, setRole] = useState<UserRole>(UserRole.BUSINESS);
   const [category, setCategory] = useState("");
   const isInvited = invitationToken !== "";
+  const hasInvitedEmail = invitedEmail !== "";
   const loginHref = isInvited ? `/login?invitation=${invitationToken}` : "/login";
 
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form onSubmit={submitWithoutReset(formAction)} className="space-y-5" noValidate>
       <input type="hidden" name="role" value={role} />
       <input type="hidden" name="invitationToken" value={invitationToken} />
       <FormMessage message={state.message} />
@@ -67,6 +74,15 @@ export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormPro
         name="email"
         label="Email"
         defaultValue={invitedEmail}
+        readOnly={hasInvitedEmail}
+        hint={
+          hasInvitedEmail
+            ? "The invite was sent to this email, so your account uses it."
+            : undefined
+        }
+        className={
+          hasInvitedEmail ? "bg-muted text-muted-foreground cursor-not-allowed" : undefined
+        }
         type="email"
         autoComplete="email"
         placeholder={role === UserRole.BUSINESS ? "Your business email" : "name@company.com"}
@@ -124,7 +140,12 @@ export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormPro
             placeholder="City or neighbourhood"
             error={state.fields.location}
           />
-          <ChoiceChips name="niches" label="Niche" options={CREATOR_NICHES} error={state.fields.niches} />
+          <ChoiceChips
+            name="niches"
+            label="Niche"
+            options={CREATOR_NICHES}
+            error={state.fields.niches}
+          />
           <ChoiceChips
             name="platforms"
             label="Social Platform"
@@ -134,7 +155,12 @@ export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormPro
         </>
       )}
 
-      <Button type="submit" className="w-full" disabled={isPending} dataTestId="sign-up-submit-button">
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={isPending}
+        dataTestId="sign-up-submit-button"
+      >
         {isPending ? "Creating account..." : "Create account"}
       </Button>
       <p className="text-muted-foreground text-center text-sm">

@@ -30,14 +30,21 @@ test("signed-out visitors are sent to the login page", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("sign up shows which fields are wrong", async ({ page }) => {
+test("sign up shows which fields are wrong and keeps what was typed", async ({ page }) => {
   await page.goto("/sign-up");
+  await page.getByLabel("Full name").fill("Maya Brew");
   await page.getByLabel("Email").fill("not-an-email");
   await page.getByLabel("Password").fill("short");
+  await page.getByLabel("Business name").fill("Brew Lab");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Enter a valid email address")).toBeVisible();
   await expect(page.getByText("Password must be at least 8 characters")).toBeVisible();
   await expect(page.getByTestId("category-error")).toBeVisible();
+
+  await expect(page.getByLabel("Full name")).toHaveValue("Maya Brew");
+  await expect(page.getByLabel("Email")).toHaveValue("not-an-email");
+  await expect(page.getByLabel("Password")).toHaveValue("short");
+  await expect(page.getByLabel("Business name")).toHaveValue("Brew Lab");
 });
 
 test("login rejects a wrong password", async ({ page }) => {
@@ -48,4 +55,5 @@ test("login rejects a wrong password", async ({ page }) => {
   await page.getByLabel("Password").fill("wrong-password");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
 });

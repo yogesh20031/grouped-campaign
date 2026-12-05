@@ -5,6 +5,8 @@ import { useActionState } from "react";
 
 import { Button } from "@gc/ui";
 
+import { submitWithoutReset } from "@/helpers/submitWithoutReset";
+
 import { loginAction } from "../actions";
 import { EMPTY_FORM_STATE } from "../form-state";
 import { FormMessage } from "./FormMessage";
@@ -15,7 +17,7 @@ export function LoginForm({ invitationToken }: { invitationToken: string }) {
   const signUpHref = invitationToken ? `/sign-up?invitation=${invitationToken}` : "/sign-up";
 
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form onSubmit={submitWithoutReset(formAction)} className="space-y-5" noValidate>
       <input type="hidden" name="invitationToken" value={invitationToken} />
       <FormMessage message={state.message} />
       <TextField
@@ -34,7 +36,12 @@ export function LoginForm({ invitationToken }: { invitationToken: string }) {
         placeholder="Enter your password"
         error={state.fields.password}
       />
-      <Button type="submit" className="w-full" disabled={isPending} dataTestId="login-submit-button">
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={isPending}
+        dataTestId="login-submit-button"
+      >
         {isPending ? "Logging in..." : "Log in"}
       </Button>
       <p className="text-muted-foreground text-center text-sm">
