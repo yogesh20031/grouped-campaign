@@ -8,7 +8,13 @@ export const VIDEO_EXTENSIONS: Record<(typeof VIDEO_MIME_TYPES)[number], string>
 };
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 
-export const JOB_VIDEO_REVIEW_STATUSES = ["PENDING", "APPROVED", "REVISION"] as const;
+export const JOB_VIDEO_REVIEW_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "PAID",
+  "REVISION",
+  "REJECTED",
+] as const;
 
 // The creator's latest submitted version and where each brand's review of it stands.
 export const jobVideoSchema = z.object({
@@ -17,6 +23,10 @@ export const jobVideoSchema = z.object({
   submittedAt: z.string().nullable(),
   reviewStatus: z.enum(JOB_VIDEO_REVIEW_STATUSES),
   revisionNotes: z.array(z.object({ brandName: z.string(), message: z.string() })),
+  rejection: z
+    .object({ brandName: z.string(), reasons: z.array(z.string()), message: z.string() })
+    .nullable(),
+  paidCents: z.number().nullable(),
   playbackUrl: z.string().nullable(),
 });
 export type JobVideo = z.infer<typeof jobVideoSchema>;

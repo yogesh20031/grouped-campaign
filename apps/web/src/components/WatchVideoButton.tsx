@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  VideoPlayer,
 } from "@gc/ui";
 
 type WatchVideoButtonProps = {
@@ -36,14 +37,12 @@ export function WatchVideoButton({ src, title, description, testId }: WatchVideo
           <DialogTitle className="truncate pr-12">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {/* Portrait phone clips and landscape ones both fit: the height cap keeps tall videos on screen. */}
-        <video
+        <VideoPlayer
           src={src}
-          controls
           autoPlay
-          playsInline
-          className="bg-muted max-h-[75vh] w-full rounded-xl object-contain"
-          data-testid="video-player"
+          className="aspect-video w-full overflow-hidden rounded-xl"
+          playerClassName="object-contain"
+          dataTestId="video-player"
         />
       </DialogContent>
     </Dialog>

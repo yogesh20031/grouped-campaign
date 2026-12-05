@@ -10,6 +10,7 @@ const CREATOR_STATUS: Record<string, StatusMeta> = {
   COMPLETED: { label: "Completed", dotClass: "bg-primary" },
   DECLINED: { label: "Uninterested", dotClass: "bg-muted-foreground" },
   EXPIRED: { label: "Expired", dotClass: "bg-destructive" },
+  REJECTED: { label: "Video rejected", dotClass: "bg-destructive" },
 };
 
 export const creatorStatusMeta = (status: string) =>
@@ -19,6 +20,7 @@ export const VIDEO_STATUS: Record<CampaignVideoStatus, StatusMeta> = {
   PENDING: { label: "Pending Review", dotClass: "bg-warning" },
   APPROVED: { label: "Approved", dotClass: "bg-success" },
   REVISION: { label: "Revision Requested", dotClass: "bg-primary" },
+  REJECTED: { label: "Rejected", dotClass: "bg-destructive" },
 };
 
 const BRAND_STATUS: Record<string, StatusMeta> = {

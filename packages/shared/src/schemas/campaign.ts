@@ -222,7 +222,7 @@ export type CampaignSummary = z.infer<typeof campaignSummarySchema>;
 export const campaignListResponseSchema = z.object({ campaigns: z.array(campaignSummarySchema) });
 
 // How the brand looking at the list sees each video: its own review decides the status.
-export const CAMPAIGN_VIDEO_STATUSES = ["PENDING", "APPROVED", "REVISION"] as const;
+export const CAMPAIGN_VIDEO_STATUSES = ["PENDING", "APPROVED", "REVISION", "REJECTED"] as const;
 export type CampaignVideoStatus = (typeof CAMPAIGN_VIDEO_STATUSES)[number];
 
 export const campaignVideoSchema = z.object({

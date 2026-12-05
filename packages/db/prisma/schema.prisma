@@ -62,6 +62,7 @@ enum CampaignCreatorStatus {
   COMPLETED
   DECLINED
   EXPIRED
+  REJECTED
 }
 
 enum UploadStatus {
@@ -74,6 +75,7 @@ enum VideoReviewAction {
   ACCEPTED
   REVISION
   PAYMENT_COMPLETED
+  REJECTED
 }
 
 enum PaymentStatus {
@@ -345,6 +347,7 @@ model VideoReview {
   campaignBrand   CampaignBrand     @relation(fields: [campaignBrandId], references: [id], onDelete: Cascade)
   action          VideoReviewAction @default(PENDING)
   message         String            @default("")
+  reasons         String[]          @default([])
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 

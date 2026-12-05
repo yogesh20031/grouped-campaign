@@ -4,7 +4,7 @@ import { Clock, Video } from "lucide-react";
 
 import type { CampaignVideoView } from "@gc/shared";
 
-import { WatchVideoButton } from "./WatchVideoButton";
+import { ReviewVideoLink } from "./ReviewVideoLink";
 
 dayjs.extend(relativeTime);
 
@@ -43,15 +43,7 @@ export function VideoReviewList({ videos }: { videos: CampaignVideoView[] }) {
               </p>
             )}
           </div>
-          {/* TODO: approve / request changes from a review screen (milestone 6); watching comes first. */}
-          {video.playbackUrl && (
-            <WatchVideoButton
-              src={video.playbackUrl}
-              title={video.fileName || "Video"}
-              description={`${video.creatorName || "Creator"} · Version ${video.version}`}
-              testId={`review-video-${video.id}`}
-            />
-          )}
+          <ReviewVideoLink videoId={video.id} testId={`review-video-${video.id}`} />
         </li>
       ))}
     </ul>

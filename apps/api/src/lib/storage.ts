@@ -8,9 +8,12 @@ import type { Env } from "../env";
 
 // Creators' browsers send videos straight to storage through short-lived signed links, so a large
 // file never passes through this API.
+export type DownloadOptions = { attachmentName?: string };
+
 export type VideoStorage = {
   uploadUrl: (key: string) => Promise<string>;
-  downloadUrl: (key: string) => Promise<string>;
+  // With attachmentName the browser saves the file under that name instead of playing it.
+  downloadUrl: (key: string, options?: DownloadOptions) => Promise<string>;
   sizeOf: (key: string) => Promise<number | null>;
 };
 
@@ -65,16 +68,19 @@ function r2Storage(config: R2Config): VideoStorage {
   const objectUrl = (key: string) =>
     new URL(`https://${config.accountId}.r2.cloudflarestorage.com/${config.bucket}/${key}`);
 
-  const signedLink = async (key: string, method: "GET" | "PUT") => {
+  const signedLink = async (key: string, method: "GET" | "PUT", attachmentName?: string) => {
     const url = objectUrl(key);
     url.searchParams.set("X-Amz-Expires", String(LINK_TTL_SECONDS));
+    if (attachmentName) {
+      url.searchParams.set("response-content-disposition", attachmentHeader(attachmentName));
+    }
     const signed = await client.sign(new Request(url, { method }), { aws: { signQuery: true } });
     return signed.url;
   };
 
   return {
     uploadUrl: (key) => signedLink(key, "PUT"),
-    downloadUrl: (key) => signedLink(key, "GET"),
+    downloadUrl: (key, options) => signedLink(key, "GET", options?.attachmentName),
     async sizeOf(key) {
       const response = await client.fetch(objectUrl(key), { method: "HEAD" });
       if (!response.ok) return null;
@@ -91,13 +97,14 @@ function localStorage(config: LocalConfig): LocalStorage {
       .update(`${operation}\n${key}\n${expires}`)
       .digest("base64url");
 
-  const signedLink = async (operation: LocalOperation, key: string) => {
+  const signedLink = async (operation: LocalOperation, key: string, attachmentName?: string) => {
     const expires = String(Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS);
     const query = new URLSearchParams({
       key,
       expires,
       signature: signatureOf(operation, key, expires),
     });
+    if (attachmentName) query.set("download", attachmentName);
     return `${config.publicUrl}/v1/storage/${operation}?${query.toString()}`;
   };
 
@@ -105,7 +112,7 @@ function localStorage(config: LocalConfig): LocalStorage {
 
   return {
     uploadUrl: (key) => signedLink("upload", key),
-    downloadUrl: (key) => signedLink("file", key),
+    downloadUrl: (key, options) => signedLink("file", key, options?.attachmentName),
     async sizeOf(key) {
       const info = await stat(filePathOf(key)).catch(() => null);
       return info?.isFile() ? info.size : null;
@@ -118,4 +125,11 @@ function localStorage(config: LocalConfig): LocalStorage {
       return expected.length === given.length && timingSafeEqual(expected, given);
     },
   };
+}
+
+// Quotes and non-ASCII characters can't go in a plain filename, so they get a safe fallback plus the
+// RFC 5987 form that browsers use when present.
+export function attachmentHeader(fileName: string) {
+  const plain = fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  return `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }

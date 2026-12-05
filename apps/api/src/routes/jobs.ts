@@ -5,19 +5,24 @@ import { z } from "zod";
 
 import {
   CampaignBrandRole,
-  CampaignBrandStatus,
   CampaignCreatorStatus,
   CampaignStatus,
   prisma,
   UploadStatus,
   VideoReviewAction,
 } from "@gc/db";
-import { creatorJobAnswerSchema, startVideoUploadSchema, VIDEO_EXTENSIONS } from "@gc/shared";
+import {
+  creatorJobAnswerSchema,
+  rejectionReasonLabel,
+  startVideoUploadSchema,
+  VIDEO_EXTENSIONS,
+} from "@gc/shared";
 import type { CreatorJob, JobVideo, VideoUploadTicket } from "@gc/shared";
 
 import { conflict, notFound } from "../lib/errors";
 import { requireCreator } from "../lib/session";
 import type { VideoStorage } from "../lib/storage";
+import { brandNameOf, isReviewingBrand } from "../services/video-review";
 
 const answerParams = z.object({ jobId: z.uuid(), answer: creatorJobAnswerSchema });
 const jobParams = z.object({ jobId: z.uuid() });
@@ -44,6 +49,7 @@ const jobInclude = {
         take: 1,
       },
       reviews: { include: { videoVersion: true, campaignBrand: { include: { business: true } } } },
+      payout: true,
     },
   },
 } as const;
@@ -66,15 +72,24 @@ type JobRow = Awaited<ReturnType<typeof findJobs>>[number];
 type Brand = JobRow["campaign"]["brands"][number];
 type LatestVideo = Omit<JobVideo, "playbackUrl"> & { storageKey: string };
 
-const brandNameOf = (brand: { business: { name: string } | null; invitedName: string | null }) =>
-  brand.business?.name ?? brand.invitedName ?? "A brand on Veel";
+const reviewingBrands = (brands: Brand[]) => brands.filter(isReviewingBrand);
 
-// The organizer and every partner that joined review each video; declined or silent partners don't.
-const reviewingBrands = (brands: Brand[]) =>
-  brands.filter(
-    (brand) =>
-      brand.role === CampaignBrandRole.ORGANIZER || brand.status === CampaignBrandStatus.ACCEPTED,
-  );
+const APPROVED_ACTIONS: VideoReviewAction[] = [
+  VideoReviewAction.ACCEPTED,
+  VideoReviewAction.PAYMENT_COMPLETED,
+];
+
+function reviewStatusOf(
+  reviews: { action: VideoReviewAction }[],
+  paid: boolean,
+): JobVideo["reviewStatus"] {
+  if (reviews.some((review) => review.action === VideoReviewAction.REJECTED)) return "REJECTED";
+  if (reviews.some((review) => review.action === VideoReviewAction.REVISION)) return "REVISION";
+  if (paid) return "PAID";
+  const approved =
+    reviews.length > 0 && reviews.every((review) => APPROVED_ACTIONS.includes(review.action));
+  return approved ? "APPROVED" : "PENDING";
+}
 
 function latestVideo(row: JobRow): LatestVideo | null {
   const { video } = row;
@@ -83,18 +98,25 @@ function latestVideo(row: JobRow): LatestVideo | null {
 
   const reviews = video.reviews.filter((review) => review.videoVersion.version === latest.version);
   const revisions = reviews.filter((review) => review.action === VideoReviewAction.REVISION);
-  const approved =
-    reviews.length > 0 && reviews.every((review) => review.action === VideoReviewAction.ACCEPTED);
+  const rejected = reviews.find((review) => review.action === VideoReviewAction.REJECTED);
 
   return {
     version: latest.version,
     fileName: latest.fileName,
     submittedAt: latest.uploadedAt?.toISOString() ?? null,
-    reviewStatus: revisions.length > 0 ? "REVISION" : approved ? "APPROVED" : "PENDING",
+    reviewStatus: reviewStatusOf(reviews, video.payout !== null),
     revisionNotes: revisions.map((review) => ({
       brandName: brandNameOf(review.campaignBrand),
       message: review.message,
     })),
+    rejection: rejected
+      ? {
+          brandName: brandNameOf(rejected.campaignBrand),
+          reasons: rejected.reasons.map(rejectionReasonLabel),
+          message: rejected.message,
+        }
+      : null,
+    paidCents: video.payout?.netCents ?? null,
     storageKey: latest.storageKey,
   };
 }
@@ -115,6 +137,8 @@ async function toJob(row: JobRow, storage: VideoStorage | null): Promise<Creator
         submittedAt: latest.submittedAt,
         reviewStatus: latest.reviewStatus,
         revisionNotes: latest.revisionNotes,
+        rejection: latest.rejection,
+        paidCents: latest.paidCents,
         playbackUrl: storage ? await storage.downloadUrl(latest.storageKey) : null,
       }
     : null;

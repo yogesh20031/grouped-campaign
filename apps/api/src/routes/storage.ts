@@ -10,9 +10,15 @@ import { z } from "zod";
 import { MAX_VIDEO_BYTES } from "@gc/shared";
 
 import { AppError, forbidden, notFound } from "../lib/errors";
+import { attachmentHeader } from "../lib/storage";
 import type { LocalStorage } from "../lib/storage";
 
-const linkQuery = z.object({ key: z.string(), expires: z.string(), signature: z.string() });
+const linkQuery = z.object({
+  key: z.string(),
+  expires: z.string(),
+  signature: z.string(),
+  download: z.string().max(200).optional(),
+});
 
 const CONTENT_TYPES: Record<string, string> = {
   ".mp4": "video/mp4",
@@ -52,11 +58,12 @@ export async function localStorageRoutes(app: FastifyInstance, { local }: { loca
   });
 
   app.get("/storage/file", async (request, reply) => {
-    const { key, expires, signature } = linkQuery.parse(request.query);
+    const { key, expires, signature, download } = linkQuery.parse(request.query);
     if (!local.verify("file", key, expires, signature))
       throw forbidden("This video link isn't valid.");
     const size = await local.sizeOf(key);
     if (size === null) throw notFound("This video isn't available.");
+    if (download) reply.header("content-disposition", attachmentHeader(download));
     return reply
       .header("content-type", CONTENT_TYPES[path.extname(key)] ?? "application/octet-stream")
       .header("content-length", size)

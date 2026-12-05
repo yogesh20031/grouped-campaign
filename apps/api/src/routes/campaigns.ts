@@ -8,9 +8,7 @@ import {
   prisma,
   Prisma,
   RewardPaymentType,
-  UploadStatus,
   UserRole,
-  VideoReviewAction,
 } from "@gc/db";
 import {
   basicsStepSchema,
@@ -22,7 +20,7 @@ import {
   videoPreferencesStepSchema,
   WIZARD_STEPS,
 } from "@gc/shared";
-import type { CampaignSummary, CampaignVideoStatus, CampaignVideoView } from "@gc/shared";
+import type { CampaignSummary, CampaignVideoView } from "@gc/shared";
 
 import { invitationEmail } from "../lib/emails";
 import { AppError, conflict } from "../lib/errors";
@@ -30,6 +28,7 @@ import { newInvitationToken } from "../lib/invitation-token";
 import type { Mailer } from "../lib/mailer";
 import { requireBusiness } from "../lib/session";
 import type { VideoStorage } from "../lib/storage";
+import { listStatus, reviewState, reviewVideoInclude } from "../services/video-review";
 import {
   activeInvitedBrands,
   loadCampaign,
@@ -45,13 +44,6 @@ const validation = (message: string, fields: Record<string, string> = {}) =>
   new AppError(400, "VALIDATION", message, fields);
 
 const CARD_CREATOR_AVATARS = 5;
-
-const reviewStatus = (action: VideoReviewAction | undefined): CampaignVideoStatus => {
-  if (action === VideoReviewAction.ACCEPTED || action === VideoReviewAction.PAYMENT_COMPLETED)
-    return "APPROVED";
-  if (action === VideoReviewAction.REVISION) return "REVISION";
-  return "PENDING";
-};
 
 type CampaignRouteOptions = { mailer: Mailer; webUrl: string; storage: VideoStorage | null };
 
@@ -137,32 +129,22 @@ export async function campaignRoutes(
     const videos = await prisma.campaignVideo.findMany({
       where: { campaignId: id, currentVersion: { gt: 0 } },
       orderBy: { createdAt: "desc" },
-      include: {
-        campaignCreator: { include: { creator: { include: { creatorProfile: true } } } },
-        versions: {
-          where: { uploadStatus: UploadStatus.UPLOADED },
-          orderBy: { version: "desc" },
-          take: 1,
-        },
-        reviews: { where: { campaignBrandId: membership.id }, include: { videoVersion: true } },
-      },
+      include: reviewVideoInclude,
     });
 
     return {
       videos: await Promise.all(
         videos.map(async (video) => {
-          const latest = video.versions[0];
-          const review = video.reviews.find(
-            (item) => item.videoVersion.version === video.currentVersion,
-          );
+          const state = reviewState(video, membership.id);
+          const latest = state.latest;
           const { creator } = video.campaignCreator;
           return {
             id: video.id,
             creatorName: creator.creatorProfile?.displayName ?? creator.fullName,
             creatorAvatarUrl: creator.creatorProfile?.avatarUrl ?? null,
             fileName: latest?.fileName ?? "",
-            version: video.currentVersion,
-            status: reviewStatus(review?.action),
+            version: latest?.version ?? video.currentVersion,
+            status: listStatus(state.status),
             submittedAt: latest?.uploadedAt?.toISOString() ?? null,
             playbackUrl: latest && storage ? await storage.downloadUrl(latest.storageKey) : null,
           };

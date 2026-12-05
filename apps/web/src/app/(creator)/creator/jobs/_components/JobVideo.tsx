@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 
+import { formatCents } from "@gc/shared";
 import type { CreatorJob, JobVideo as JobVideoView } from "@gc/shared";
 import { Badge, VideoPlayer } from "@gc/ui";
 
@@ -59,6 +60,22 @@ function SubmittedVideo({ video }: { video: JobVideoView }) {
             </li>
           ))}
         </ul>
+      )}
+      {video.rejection && (
+        <div className="bg-destructive/10 space-y-1 rounded-xl p-3" data-testid="video-rejection">
+          <p className="text-destructive text-xs font-medium">
+            {video.rejection.brandName} rejected this video
+          </p>
+          <p className="text-sm">{video.rejection.reasons.join(", ")}</p>
+          {video.rejection.message && (
+            <p className="text-sm whitespace-pre-line">{video.rejection.message}</p>
+          )}
+        </div>
+      )}
+      {video.paidCents !== null && (
+        <p className="text-sm font-medium" data-testid="video-paid">
+          Every brand approved and paid. {formatCents(video.paidCents)} went to your wallet.
+        </p>
       )}
     </div>
   );
