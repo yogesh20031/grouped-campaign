@@ -1,0 +1,121 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { stat } from "node:fs/promises";
+import path from "node:path";
+
+import { AwsClient } from "aws4fetch";
+
+import type { Env } from "../env";
+
+// Creators' browsers send videos straight to storage through short-lived signed links, so a large
+// file never passes through this API.
+export type VideoStorage = {
+  uploadUrl: (key: string) => Promise<string>;
+  downloadUrl: (key: string) => Promise<string>;
+  sizeOf: (key: string) => Promise<number | null>;
+};
+
+export type LocalStorage = VideoStorage & {
+  filePathOf: (key: string) => string;
+  verify: (operation: LocalOperation, key: string, expires: string, signature: string) => boolean;
+};
+
+export type LocalOperation = "upload" | "file";
+
+const LINK_TTL_SECONDS = 60 * 60;
+
+const SAFE_KEY = /^[a-z0-9][a-z0-9/._-]*$/;
+
+export const isSafeStorageKey = (key: string) => SAFE_KEY.test(key) && !key.includes("..");
+
+export function createStorage(env: Env): {
+  storage: VideoStorage | null;
+  local: LocalStorage | null;
+} {
+  if (env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET) {
+    return {
+      storage: r2Storage({
+        accountId: env.R2_ACCOUNT_ID,
+        accessKeyId: env.R2_ACCESS_KEY_ID,
+        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+        bucket: env.R2_BUCKET,
+      }),
+      local: null,
+    };
+  }
+  // Render's disk is wiped on every deploy, so production never keeps videos locally.
+  if (env.NODE_ENV === "production") return { storage: null, local: null };
+
+  const local = localStorage({
+    directory: path.resolve(env.UPLOAD_DIR),
+    publicUrl: (env.API_PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/$/, ""),
+    secret: env.JWT_SECRET,
+  });
+  return { storage: local, local };
+}
+
+type R2Config = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string };
+
+function r2Storage(config: R2Config): VideoStorage {
+  const client = new AwsClient({
+    accessKeyId: config.accessKeyId,
+    secretAccessKey: config.secretAccessKey,
+    service: "s3",
+    region: "auto",
+  });
+  const objectUrl = (key: string) =>
+    new URL(`https://${config.accountId}.r2.cloudflarestorage.com/${config.bucket}/${key}`);
+
+  const signedLink = async (key: string, method: "GET" | "PUT") => {
+    const url = objectUrl(key);
+    url.searchParams.set("X-Amz-Expires", String(LINK_TTL_SECONDS));
+    const signed = await client.sign(new Request(url, { method }), { aws: { signQuery: true } });
+    return signed.url;
+  };
+
+  return {
+    uploadUrl: (key) => signedLink(key, "PUT"),
+    downloadUrl: (key) => signedLink(key, "GET"),
+    async sizeOf(key) {
+      const response = await client.fetch(objectUrl(key), { method: "HEAD" });
+      if (!response.ok) return null;
+      return Number(response.headers.get("content-length") ?? 0);
+    },
+  };
+}
+
+type LocalConfig = { directory: string; publicUrl: string; secret: string };
+
+function localStorage(config: LocalConfig): LocalStorage {
+  const signatureOf = (operation: LocalOperation, key: string, expires: string) =>
+    createHmac("sha256", config.secret)
+      .update(`${operation}\n${key}\n${expires}`)
+      .digest("base64url");
+
+  const signedLink = async (operation: LocalOperation, key: string) => {
+    const expires = String(Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS);
+    const query = new URLSearchParams({
+      key,
+      expires,
+      signature: signatureOf(operation, key, expires),
+    });
+    return `${config.publicUrl}/v1/storage/${operation}?${query.toString()}`;
+  };
+
+  const filePathOf = (key: string) => path.join(config.directory, key);
+
+  return {
+    uploadUrl: (key) => signedLink("upload", key),
+    downloadUrl: (key) => signedLink("file", key),
+    async sizeOf(key) {
+      const info = await stat(filePathOf(key)).catch(() => null);
+      return info?.isFile() ? info.size : null;
+    },
+    filePathOf,
+    verify(operation, key, expires, signature) {
+      if (!isSafeStorageKey(key) || Number(expires) * 1000 < Date.now()) return false;
+      const expected = Buffer.from(signatureOf(operation, key, expires));
+      const given = Buffer.from(signature);
+      return expected.length === given.length && timingSafeEqual(expected, given);
+    },
+  };
+}

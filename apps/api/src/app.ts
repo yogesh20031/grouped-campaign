@@ -8,18 +8,24 @@ import type { Env } from "./env";
 import { AppError } from "./lib/errors";
 import { createMailer } from "./lib/mailer";
 import type { Mailer } from "./lib/mailer";
+import { createStorage } from "./lib/storage";
 import { authRoutes } from "./routes/auth";
 import { campaignRoutes } from "./routes/campaigns";
 import { creatorRoutes } from "./routes/creators";
 import { invitationRoutes } from "./routes/invitations";
 import { jobRoutes } from "./routes/jobs";
+import { localStorageRoutes } from "./routes/storage";
 
 type AppDependencies = { mailer?: Mailer };
 
 export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   const app = Fastify({ logger: env.NODE_ENV !== "test" });
 
-  await app.register(cors, { origin: env.WEB_ORIGIN.split(",").map((origin) => origin.trim()) });
+  await app.register(cors, {
+    origin: env.WEB_ORIGIN.split(",").map((origin) => origin.trim()),
+    // PUT is for the browser sending a video to local storage; R2 has its own CORS rule.
+    methods: ["GET", "HEAD", "POST", "PUT"],
+  });
   await app.register(jwt, { secret: env.JWT_SECRET });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -45,10 +51,12 @@ export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   app.get("/health", async () => ({ status: "ok" }));
   await app.register(authRoutes, { prefix: "/v1" });
   const mailer = dependencies.mailer ?? createMailer(env, app.log);
-  await app.register(campaignRoutes, { prefix: "/v1", mailer, webUrl: webUrlOf(env) });
+  const { storage, local } = createStorage(env);
+  await app.register(campaignRoutes, { prefix: "/v1", mailer, webUrl: webUrlOf(env), storage });
   await app.register(invitationRoutes, { prefix: "/v1" });
   await app.register(creatorRoutes, { prefix: "/v1" });
-  await app.register(jobRoutes, { prefix: "/v1" });
+  await app.register(jobRoutes, { prefix: "/v1", storage });
+  if (local) await app.register(localStorageRoutes, { prefix: "/v1", local });
 
   return app;
 }

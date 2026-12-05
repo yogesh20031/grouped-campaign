@@ -109,3 +109,133 @@ describe("creator jobs", () => {
     expect(status).toBe(400);
   });
 });
+
+describe("video uploads", () => {
+  const VIDEO_BYTES = Buffer.from("not really a video, but bytes all the same");
+
+  const acceptedJob = async () => {
+    await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
+    const [job] = await jobsOf(maya.token);
+    await call(app, "POST", `/creator/jobs/${job.id}/accept`, maya.token);
+    return job.id as string;
+  };
+
+  const startUpload = (jobId: string, overrides: Record<string, unknown> = {}) =>
+    call(app, "POST", `/creator/jobs/${jobId}/videos`, maya.token, {
+      fileName: "saturday.mp4",
+      mimeType: "video/mp4",
+      sizeBytes: VIDEO_BYTES.length,
+      ...overrides,
+    });
+
+  const pathOf = (url: string) => {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  };
+
+  const putBytes = (uploadUrl: string, bytes = VIDEO_BYTES) =>
+    app.inject({
+      method: "PUT",
+      url: pathOf(uploadUrl),
+      headers: { "content-type": "video/mp4" },
+      payload: bytes,
+    });
+
+  const uploadVideo = async (jobId: string) => {
+    const started = await startUpload(jobId);
+    expect(started.status).toBe(200);
+    expect((await putBytes(started.body.uploadUrl)).statusCode).toBe(200);
+    return call(
+      app,
+      "POST",
+      `/creator/jobs/${jobId}/videos/${started.body.versionId}/complete`,
+      maya.token,
+    );
+  };
+
+  it("tells the creator uploads are on and lets them upload once accepted", async () => {
+    const jobId = await acceptedJob();
+    const list = await call(app, "GET", "/creator/jobs", maya.token);
+    expect(list.body.uploadsEnabled).toBe(true);
+    expect(list.body.jobs[0]).toMatchObject({ canUpload: true, video: null });
+
+    const completed = await uploadVideo(jobId);
+    expect(completed.status).toBe(200);
+    expect(completed.body.job).toMatchObject({
+      status: "IN_PROGRESS",
+      canUpload: false,
+      video: { version: 1, fileName: "saturday.mp4", reviewStatus: "PENDING", revisionNotes: [] },
+    });
+    const stored = await prisma.videoVersion.findFirstOrThrow();
+    expect(stored).toMatchObject({ uploadStatus: "UPLOADED", sizeBytes: VIDEO_BYTES.length });
+  });
+
+  it("can't upload before accepting the job", async () => {
+    await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
+    const [job] = await jobsOf(maya.token);
+    expect((await startUpload(job.id)).status).toBe(409);
+  });
+
+  it("checks the file type and size before handing out a link", async () => {
+    const jobId = await acceptedJob();
+    expect((await startUpload(jobId, { mimeType: "image/png" })).status).toBe(400);
+    expect((await startUpload(jobId, { sizeBytes: 600 * 1024 * 1024 })).status).toBe(400);
+  });
+
+  it("won't finish an upload whose file never arrived", async () => {
+    const jobId = await acceptedJob();
+    const started = await startUpload(jobId);
+    const completed = await call(
+      app,
+      "POST",
+      `/creator/jobs/${jobId}/videos/${started.body.versionId}/complete`,
+      maya.token,
+    );
+    expect(completed.status).toBe(409);
+  });
+
+  it("rejects an upload link that was tampered with", async () => {
+    const jobId = await acceptedJob();
+    const started = await startUpload(jobId);
+    const forged = started.body.uploadUrl.replace(/signature=[^&]+/, "signature=forged");
+    expect((await putBytes(forged)).statusCode).toBe(403);
+  });
+
+  it("waits for review, then allows a new version after a brand asks for changes", async () => {
+    const jobId = await acceptedJob();
+    await uploadVideo(jobId);
+    expect((await startUpload(jobId)).status).toBe(409);
+
+    await prisma.videoReview.updateMany({
+      data: { action: "REVISION", message: "Show the latte art up close." },
+    });
+    const [job] = await jobsOf(maya.token);
+    expect(job).toMatchObject({
+      canUpload: true,
+      video: {
+        reviewStatus: "REVISION",
+        revisionNotes: [{ brandName: "Brew Lab", message: "Show the latte art up close." }],
+      },
+    });
+
+    const second = await uploadVideo(jobId);
+    expect(second.body.job.video).toMatchObject({ version: 2, reviewStatus: "PENDING" });
+  });
+
+  it("shows the submitted video to the brand with a link that plays it", async () => {
+    const jobId = await acceptedJob();
+    await uploadVideo(jobId);
+
+    const { body } = await call(app, "GET", `/campaigns/${campaignId}/videos`, organizer);
+    expect(body.videos).toHaveLength(1);
+    expect(body.videos[0]).toMatchObject({
+      fileName: "saturday.mp4",
+      version: 1,
+      status: "PENDING",
+    });
+    const playback = await app.inject({ method: "GET", url: pathOf(body.videos[0].playbackUrl) });
+    expect(playback.statusCode).toBe(200);
+    expect(playback.headers["content-type"]).toBe("video/mp4");
+    expect(playback.rawPayload.equals(VIDEO_BYTES)).toBe(true);
+  });
+});

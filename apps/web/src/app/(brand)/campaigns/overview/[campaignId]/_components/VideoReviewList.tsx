@@ -3,7 +3,8 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import { Clock, Video } from "lucide-react";
 
 import type { CampaignVideoView } from "@gc/shared";
-import { Button } from "@gc/ui";
+
+import { WatchVideoLink } from "./WatchVideoLink";
 
 dayjs.extend(relativeTime);
 
@@ -42,15 +43,10 @@ export function VideoReviewList({ videos }: { videos: CampaignVideoView[] }) {
               </p>
             )}
           </div>
-          {/* TODO: link to the review screen once creators can upload (milestone 6). */}
-          <Button
-            variant="outline"
-            className="rounded-full"
-            disabled
-            dataTestId={`review-video-${video.id}`}
-          >
-            Review video
-          </Button>
+          {/* TODO: approve / request changes from a review screen (milestone 6); watching comes first. */}
+          {video.playbackUrl && (
+            <WatchVideoLink href={video.playbackUrl} testId={`review-video-${video.id}`} />
+          )}
         </li>
       ))}
     </ul>

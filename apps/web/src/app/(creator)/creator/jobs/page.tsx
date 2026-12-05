@@ -8,6 +8,7 @@ import { JobCard } from "./_components/JobCard";
 export default async function CreatorJobsPage() {
   const result = await apiFetch("/creator/jobs", { schema: creatorJobListResponseSchema });
   const jobs = result.ok ? result.data.jobs : [];
+  const uploadsEnabled = result.ok && result.data.uploadsEnabled;
 
   return (
     <div className="space-y-6">
@@ -33,7 +34,7 @@ export default async function CreatorJobsPage() {
       {jobs.length > 0 && (
         <ul className="space-y-4" aria-label="Your jobs">
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} />
+            <JobCard key={job.id} job={job} uploadsEnabled={uploadsEnabled} />
           ))}
         </ul>
       )}

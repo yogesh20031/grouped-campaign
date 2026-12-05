@@ -8,6 +8,7 @@ import {
   prisma,
   Prisma,
   RewardPaymentType,
+  UploadStatus,
   UserRole,
   VideoReviewAction,
 } from "@gc/db";
@@ -28,6 +29,7 @@ import { AppError, conflict } from "../lib/errors";
 import { newInvitationToken } from "../lib/invitation-token";
 import type { Mailer } from "../lib/mailer";
 import { requireBusiness } from "../lib/session";
+import type { VideoStorage } from "../lib/storage";
 import {
   activeInvitedBrands,
   loadCampaign,
@@ -45,16 +47,20 @@ const validation = (message: string, fields: Record<string, string> = {}) =>
 const CARD_CREATOR_AVATARS = 5;
 
 const reviewStatus = (action: VideoReviewAction | undefined): CampaignVideoStatus => {
-  if (action === VideoReviewAction.ACCEPTED || action === VideoReviewAction.PAYMENT_COMPLETED) return "APPROVED";
+  if (action === VideoReviewAction.ACCEPTED || action === VideoReviewAction.PAYMENT_COMPLETED)
+    return "APPROVED";
   if (action === VideoReviewAction.REVISION) return "REVISION";
   return "PENDING";
 };
 
-type CampaignRouteOptions = { mailer: Mailer; webUrl: string };
+type CampaignRouteOptions = { mailer: Mailer; webUrl: string; storage: VideoStorage | null };
 
 type PendingInvite = { campaignBrandId: string; email: string; name: string; token: string };
 
-export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: CampaignRouteOptions) {
+export async function campaignRoutes(
+  app: FastifyInstance,
+  { mailer, webUrl, storage }: CampaignRouteOptions,
+) {
   const respond = async (id: string) => ({ campaign: serializeCampaign(await loadCampaign(id)) });
 
   app.post("/campaigns", async (request, reply) => {
@@ -107,7 +113,8 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
         creatorCount: campaign._count.creators,
         brandCount: campaign.brands.filter(
           (brand) =>
-            brand.status === CampaignBrandStatus.ACCEPTED || brand.status === CampaignBrandStatus.INVITED,
+            brand.status === CampaignBrandStatus.ACCEPTED ||
+            brand.status === CampaignBrandStatus.INVITED,
         ).length,
         videoCount: campaign._count.videos,
         creators: campaign.creators.map(({ creator }) => ({
@@ -132,26 +139,35 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
       orderBy: { createdAt: "desc" },
       include: {
         campaignCreator: { include: { creator: { include: { creatorProfile: true } } } },
-        versions: { orderBy: { version: "desc" }, take: 1 },
+        versions: {
+          where: { uploadStatus: UploadStatus.UPLOADED },
+          orderBy: { version: "desc" },
+          take: 1,
+        },
         reviews: { where: { campaignBrandId: membership.id }, include: { videoVersion: true } },
       },
     });
 
     return {
-      videos: videos.map((video) => {
-        const latest = video.versions[0];
-        const review = video.reviews.find((item) => item.videoVersion.version === video.currentVersion);
-        const { creator } = video.campaignCreator;
-        return {
-          id: video.id,
-          creatorName: creator.creatorProfile?.displayName ?? creator.fullName,
-          creatorAvatarUrl: creator.creatorProfile?.avatarUrl ?? null,
-          fileName: latest?.fileName ?? "",
-          version: video.currentVersion,
-          status: reviewStatus(review?.action),
-          submittedAt: latest?.uploadedAt?.toISOString() ?? null,
-        };
-      }),
+      videos: await Promise.all(
+        videos.map(async (video) => {
+          const latest = video.versions[0];
+          const review = video.reviews.find(
+            (item) => item.videoVersion.version === video.currentVersion,
+          );
+          const { creator } = video.campaignCreator;
+          return {
+            id: video.id,
+            creatorName: creator.creatorProfile?.displayName ?? creator.fullName,
+            creatorAvatarUrl: creator.creatorProfile?.avatarUrl ?? null,
+            fileName: latest?.fileName ?? "",
+            version: video.currentVersion,
+            status: reviewStatus(review?.action),
+            submittedAt: latest?.uploadedAt?.toISOString() ?? null,
+            playbackUrl: latest && storage ? await storage.downloadUrl(latest.storageKey) : null,
+          };
+        }),
+      ),
     };
   });
 
@@ -160,7 +176,9 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
     const { business } = await requireBusiness(request);
     const { id } = idParams.parse(request.params);
     await requireOrganizerDraft(id, business.id);
-    const deleted = await prisma.campaign.deleteMany({ where: { id, status: CampaignStatus.DRAFT } });
+    const deleted = await prisma.campaign.deleteMany({
+      where: { id, status: CampaignStatus.DRAFT },
+    });
     if (deleted.count === 0) throw conflict("This campaign is already published.");
     return reply.code(204).send();
   });
@@ -185,7 +203,8 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
           ...basics,
           // In-store details aren't collected yet, so only the two URL types keep theirs.
           promotionDetails:
-            promotionDetails && basics.campaignPromotionType !== CampaignPromotionType.IN_STORE_EXPERIENCE
+            promotionDetails &&
+            basics.campaignPromotionType !== CampaignPromotionType.IN_STORE_EXPERIENCE
               ? promotionDetails
               : Prisma.DbNull,
           endedAt: endedAt ? new Date(endedAt) : null,
@@ -198,7 +217,9 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
       });
       // Turning the grouped switch off removes the invited brands (SYSTEM_DESIGN.md §3).
       if (!basics.isGrouped) {
-        await tx.campaignBrand.deleteMany({ where: { campaignId: id, role: CampaignBrandRole.PARTNER } });
+        await tx.campaignBrand.deleteMany({
+          where: { campaignId: id, role: CampaignBrandRole.PARTNER },
+        });
       }
       await recalculateMoney(tx, id);
     });
@@ -216,7 +237,10 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
       requirement
         ? prisma.campaignVideoRequirement.update({ where: { id: requirement.id }, data: input })
         : prisma.campaignVideoRequirement.create({ data: { ...input, campaignId: id } }),
-      prisma.campaign.update({ where: { id }, data: { lastSavedStep: WIZARD_STEPS.VIDEO_PREFERENCES } }),
+      prisma.campaign.update({
+        where: { id },
+        data: { lastSavedStep: WIZARD_STEPS.VIDEO_PREFERENCES },
+      }),
     ]);
     return respond(id);
   });
@@ -228,18 +252,25 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
     const campaign = await requireOrganizerDraft(id, business.id);
 
     const wanted = [...new Set(creatorUserIds)];
-    const found = await prisma.user.count({ where: { id: { in: wanted }, role: UserRole.CREATOR } });
+    const found = await prisma.user.count({
+      where: { id: { in: wanted }, role: UserRole.CREATOR },
+    });
     if (found !== wanted.length) throw validation("One of the selected creators no longer exists.");
 
     const current = campaign.creators.map((creator) => creator.creatorUserId);
     const added = wanted.filter((creatorUserId) => !current.includes(creatorUserId));
 
     await prisma.$transaction(async (tx) => {
-      await tx.campaignCreator.deleteMany({ where: { campaignId: id, creatorUserId: { notIn: wanted } } });
+      await tx.campaignCreator.deleteMany({
+        where: { campaignId: id, creatorUserId: { notIn: wanted } },
+      });
       await tx.campaignCreator.createMany({
         data: added.map((creatorUserId) => ({ campaignId: id, creatorUserId })),
       });
-      await tx.campaign.update({ where: { id }, data: { lastSavedStep: WIZARD_STEPS.CREATOR_PREFERENCES } });
+      await tx.campaign.update({
+        where: { id },
+        data: { lastSavedStep: WIZARD_STEPS.CREATOR_PREFERENCES },
+      });
       await recalculateMoney(tx, id);
     });
     return respond(id);
@@ -255,7 +286,9 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
       throw validation("Turn on “Make this a grouped campaign” before inviting brands.");
     }
     if (brands.some((brand) => brand.email === user.email)) {
-      throw validation("You can't invite yourself.", { brands: "You can't invite your own email." });
+      throw validation("You can't invite yourself.", {
+        brands: "You can't invite your own email.",
+      });
     }
 
     const emails = brands.map((brand) => brand.email);
@@ -268,7 +301,10 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
       for (const brand of brands) {
         const match = existing.find((row) => row.invitedEmail === brand.email);
         if (match) {
-          await tx.campaignBrand.update({ where: { id: match.id }, data: { invitedName: brand.name } });
+          await tx.campaignBrand.update({
+            where: { id: match.id },
+            data: { invitedName: brand.name },
+          });
         } else {
           await tx.campaignBrand.create({
             data: {
@@ -281,7 +317,10 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
           });
         }
       }
-      await tx.campaign.update({ where: { id }, data: { lastSavedStep: WIZARD_STEPS.INVITE_BRANDS } });
+      await tx.campaign.update({
+        where: { id },
+        data: { lastSavedStep: WIZARD_STEPS.INVITE_BRANDS },
+      });
       await recalculateMoney(tx, id);
     });
     return respond(id);
@@ -337,7 +376,9 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
     const isScheduled = input.launchType === "scheduled";
     const startDate = isScheduled && input.startDate ? new Date(input.startDate) : null;
     if (isScheduled && (!startDate || startDate.getTime() <= Date.now())) {
-      throw validation("Scheduled time must be in the future", { startDate: "Pick a time in the future." });
+      throw validation("Scheduled time must be in the future", {
+        startDate: "Pick a time in the future.",
+      });
     }
 
     const invites = await prisma.$transaction(async (tx) => {
@@ -413,7 +454,8 @@ export async function campaignRoutes(app: FastifyInstance, { mailer, webUrl }: C
             organizerName,
             campaignName: campaign.name,
             creatorCount: campaign.creators.length,
-            shareCents: campaign.brands.find((brand) => brand.id === invite.campaignBrandId)?.shareCents ?? 0,
+            shareCents:
+              campaign.brands.find((brand) => brand.id === invite.campaignBrandId)?.shareCents ?? 0,
             link: `${webUrl}/invitation/${invite.token}`,
           }),
         ),

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
@@ -7,22 +9,41 @@ import {
   CampaignCreatorStatus,
   CampaignStatus,
   prisma,
+  UploadStatus,
+  VideoReviewAction,
 } from "@gc/db";
-import { creatorJobAnswerSchema } from "@gc/shared";
-import type { CreatorJob } from "@gc/shared";
+import { creatorJobAnswerSchema, startVideoUploadSchema, VIDEO_EXTENSIONS } from "@gc/shared";
+import type { CreatorJob, JobVideo, VideoUploadTicket } from "@gc/shared";
 
 import { conflict, notFound } from "../lib/errors";
 import { requireCreator } from "../lib/session";
+import type { VideoStorage } from "../lib/storage";
 
-const jobParams = z.object({ jobId: z.uuid(), answer: creatorJobAnswerSchema });
+const answerParams = z.object({ jobId: z.uuid(), answer: creatorJobAnswerSchema });
+const jobParams = z.object({ jobId: z.uuid() });
+const versionParams = z.object({ jobId: z.uuid(), versionId: z.uuid() });
 
 const OPEN_CAMPAIGN_STATUSES: CampaignStatus[] = [CampaignStatus.SCHEDULED, CampaignStatus.ACTIVE];
+const WORKING_STATUSES: CampaignCreatorStatus[] = [
+  CampaignCreatorStatus.ACTIVE,
+  CampaignCreatorStatus.IN_PROGRESS,
+];
 
 const jobInclude = {
   campaign: {
     include: {
       brands: { include: { business: true }, orderBy: { createdAt: "asc" } },
       videoRequirements: { orderBy: { position: "asc" }, take: 1 },
+    },
+  },
+  video: {
+    include: {
+      versions: {
+        where: { uploadStatus: UploadStatus.UPLOADED },
+        orderBy: { version: "desc" },
+        take: 1,
+      },
+      reviews: { include: { videoVersion: true, campaignBrand: { include: { business: true } } } },
     },
   },
 } as const;
@@ -35,21 +56,74 @@ const findJobs = (creatorUserId: string) =>
     orderBy: { createdAt: "desc" },
   });
 
-type JobRow = Awaited<ReturnType<typeof findJobs>>[number];
+const findJob = (jobId: string, creatorUserId: string) =>
+  prisma.campaignCreator.findFirst({
+    where: { id: jobId, creatorUserId, campaign: { status: { not: CampaignStatus.DRAFT } } },
+    include: jobInclude,
+  });
 
-function toJob(row: JobRow): CreatorJob {
-  const { campaign } = row;
-  // Brands that declined or never answered aren't part of the video, so the creator doesn't see them.
-  const hosts = campaign.brands.filter(
+type JobRow = Awaited<ReturnType<typeof findJobs>>[number];
+type Brand = JobRow["campaign"]["brands"][number];
+type LatestVideo = Omit<JobVideo, "playbackUrl"> & { storageKey: string };
+
+const brandNameOf = (brand: { business: { name: string } | null; invitedName: string | null }) =>
+  brand.business?.name ?? brand.invitedName ?? "A brand on Veel";
+
+// The organizer and every partner that joined review each video; declined or silent partners don't.
+const reviewingBrands = (brands: Brand[]) =>
+  brands.filter(
     (brand) =>
       brand.role === CampaignBrandRole.ORGANIZER || brand.status === CampaignBrandStatus.ACCEPTED,
   );
-  const nameOf = (brand: (typeof hosts)[number]) =>
-    brand.business?.name ?? brand.invitedName ?? "A brand on Veel";
-  const scriptOf = (brand: (typeof hosts)[number]) =>
+
+function latestVideo(row: JobRow): LatestVideo | null {
+  const { video } = row;
+  const latest = video?.versions[0];
+  if (!video || !latest) return null;
+
+  const reviews = video.reviews.filter((review) => review.videoVersion.version === latest.version);
+  const revisions = reviews.filter((review) => review.action === VideoReviewAction.REVISION);
+  const approved =
+    reviews.length > 0 && reviews.every((review) => review.action === VideoReviewAction.ACCEPTED);
+
+  return {
+    version: latest.version,
+    fileName: latest.fileName,
+    submittedAt: latest.uploadedAt?.toISOString() ?? null,
+    reviewStatus: revisions.length > 0 ? "REVISION" : approved ? "APPROVED" : "PENDING",
+    revisionNotes: revisions.map((review) => ({
+      brandName: brandNameOf(review.campaignBrand),
+      message: review.message,
+    })),
+    storageKey: latest.storageKey,
+  };
+}
+
+async function toJob(row: JobRow, storage: VideoStorage | null): Promise<CreatorJob> {
+  const { campaign } = row;
+  const hosts = reviewingBrands(campaign.brands);
+  const scriptOf = (brand: Brand) =>
     brand.role === CampaignBrandRole.ORGANIZER
       ? (campaign.videoRequirements[0]?.script ?? "")
       : brand.brief;
+
+  const latest = latestVideo(row);
+  const video = latest
+    ? {
+        version: latest.version,
+        fileName: latest.fileName,
+        submittedAt: latest.submittedAt,
+        reviewStatus: latest.reviewStatus,
+        revisionNotes: latest.revisionNotes,
+        playbackUrl: storage ? await storage.downloadUrl(latest.storageKey) : null,
+      }
+    : null;
+
+  // A creator uploads once after accepting, and again only when a brand asks for a revision.
+  const canUpload =
+    WORKING_STATUSES.includes(row.status) &&
+    OPEN_CAMPAIGN_STATUSES.includes(campaign.status) &&
+    (video === null || video.reviewStatus === "REVISION");
 
   return {
     id: row.id,
@@ -62,34 +136,146 @@ function toJob(row: JobRow): CreatorJob {
     endedAt: campaign.endedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     isGrouped: campaign.isGrouped,
-    brandNames: hosts.map(nameOf),
+    brandNames: hosts.map(brandNameOf),
     videoScripts: hosts
-      .map((brand) => ({ brandName: nameOf(brand), script: scriptOf(brand).trim() }))
+      .map((brand) => ({ brandName: brandNameOf(brand), script: scriptOf(brand).trim() }))
       .filter((entry) => entry.script !== ""),
+    video,
+    canUpload,
   };
 }
 
-export async function jobRoutes(app: FastifyInstance) {
-  app.get("/creator/jobs", async (request): Promise<{ jobs: CreatorJob[] }> => {
+export async function jobRoutes(
+  app: FastifyInstance,
+  { storage }: { storage: VideoStorage | null },
+) {
+  const jobFor = async (jobId: string, creatorUserId: string) => {
+    const row = await findJob(jobId, creatorUserId);
+    if (!row) throw notFound("This job isn't available.");
+    return row;
+  };
+
+  app.get("/creator/jobs", async (request) => {
     const { user } = await requireCreator(request);
-    return { jobs: (await findJobs(user.id)).map(toJob) };
+    const rows = await findJobs(user.id);
+    return {
+      jobs: await Promise.all(rows.map((row) => toJob(row, storage))),
+      uploadsEnabled: storage !== null,
+    };
   });
 
-  app.post("/creator/jobs/:jobId/:answer", async (request): Promise<{ job: CreatorJob }> => {
-    const { jobId, answer } = jobParams.parse(request.params);
+  app.post("/creator/jobs/:jobId/videos", async (request): Promise<VideoUploadTicket> => {
+    const { jobId } = jobParams.parse(request.params);
+    const input = startVideoUploadSchema.parse(request.body ?? {});
+    const { user } = await requireCreator(request);
+    if (!storage) throw conflict("Video uploads aren't switched on yet.");
+
+    const row = await jobFor(jobId, user.id);
+    const job = await toJob(row, null);
+    if (!job.canUpload) {
+      throw conflict(
+        job.video?.reviewStatus === "PENDING"
+          ? "Your video is waiting for review. You can upload again if a brand asks for changes."
+          : "You can't upload a video for this job.",
+      );
+    }
+
+    const ticket = await prisma.$transaction(async (tx) => {
+      const video = await tx.campaignVideo.upsert({
+        where: { campaignCreatorId: row.id },
+        create: { campaignId: row.campaignId, campaignCreatorId: row.id },
+        update: {},
+      });
+      // An upload that was started but never finished gives its version number to this one.
+      await tx.videoVersion.deleteMany({
+        where: { videoId: video.id, uploadStatus: UploadStatus.PENDING },
+      });
+      const version = video.currentVersion + 1;
+      const extension = VIDEO_EXTENSIONS[input.mimeType];
+      const storageKey = `campaigns/${row.campaignId}/videos/${video.id}/v${version}-${randomUUID()}.${extension}`;
+      const created = await tx.videoVersion.create({
+        data: {
+          videoId: video.id,
+          version,
+          storageKey,
+          fileName: input.fileName,
+          sizeBytes: input.sizeBytes,
+          mimeType: input.mimeType,
+        },
+      });
+      return { versionId: created.id, version, storageKey };
+    });
+
+    return {
+      versionId: ticket.versionId,
+      version: ticket.version,
+      uploadUrl: await storage.uploadUrl(ticket.storageKey),
+    };
+  });
+
+  app.post("/creator/jobs/:jobId/videos/:versionId/complete", async (request) => {
+    const { jobId, versionId } = versionParams.parse(request.params);
+    const { user, creator } = await requireCreator(request);
+    if (!storage) throw conflict("Video uploads aren't switched on yet.");
+
+    const row = await jobFor(jobId, user.id);
+    const version = await prisma.videoVersion.findFirst({
+      where: { id: versionId, video: { campaignCreatorId: row.id } },
+    });
+    if (!version) throw notFound("This upload isn't available.");
+    if (version.uploadStatus === UploadStatus.UPLOADED) {
+      return { job: await toJob(row, storage) };
+    }
+
+    // Trust what landed in storage, not what the browser said it sent.
+    const sizeBytes = await storage.sizeOf(version.storageKey);
+    if (sizeBytes === null || sizeBytes === 0) {
+      throw conflict("We couldn't find your video. Please upload it again.");
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const finished = await tx.videoVersion.updateMany({
+        where: { id: version.id, uploadStatus: UploadStatus.PENDING },
+        data: { uploadStatus: UploadStatus.UPLOADED, sizeBytes, uploadedAt: new Date() },
+      });
+      if (finished.count === 0) return;
+      await tx.campaignVideo.update({
+        where: { id: version.videoId },
+        data: { currentVersion: version.version },
+      });
+      await tx.videoReview.createMany({
+        data: reviewingBrands(row.campaign.brands).map((brand) => ({
+          videoId: version.videoId,
+          videoVersionId: version.id,
+          campaignBrandId: brand.id,
+        })),
+        skipDuplicates: true,
+      });
+      await tx.campaignCreator.update({
+        where: { id: row.id },
+        data: { status: CampaignCreatorStatus.IN_PROGRESS },
+      });
+      await tx.activityLog.create({
+        data: {
+          campaignId: row.campaignId,
+          actorUserId: user.id,
+          type: "VIDEO_SUBMITTED",
+          message: `${creator.displayName} submitted version ${version.version} of their video.`,
+        },
+      });
+    });
+
+    return { job: await toJob(await jobFor(jobId, user.id), storage) };
+  });
+
+  app.post("/creator/jobs/:jobId/:answer", async (request) => {
+    const { jobId, answer } = answerParams.parse(request.params);
     const { user, creator } = await requireCreator(request);
 
-    const job = await prisma.campaignCreator.findFirst({
-      where: {
-        id: jobId,
-        creatorUserId: user.id,
-        campaign: { status: { not: CampaignStatus.DRAFT } },
-      },
-      include: { campaign: true },
-    });
-    if (!job) throw notFound("This job isn't available.");
-    if (!OPEN_CAMPAIGN_STATUSES.includes(job.campaign.status))
+    const job = await jobFor(jobId, user.id);
+    if (!OPEN_CAMPAIGN_STATUSES.includes(job.campaign.status)) {
       throw conflict("This campaign has ended.");
+    }
 
     const status =
       answer === "accept" ? CampaignCreatorStatus.ACTIVE : CampaignCreatorStatus.DECLINED;
@@ -113,10 +299,6 @@ export async function jobRoutes(app: FastifyInstance) {
       });
     });
 
-    const updated = await prisma.campaignCreator.findUniqueOrThrow({
-      where: { id: job.id },
-      include: jobInclude,
-    });
-    return { job: toJob(updated) };
+    return { job: await toJob(await jobFor(jobId, user.id), storage) };
   });
 }

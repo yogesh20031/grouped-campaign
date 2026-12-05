@@ -13,6 +13,7 @@ export default defineConfig({
       DIRECT_URL: TEST_DATABASE_URL,
       JWT_SECRET: "test-secret-test-secret-test-secret-123",
       WEB_ORIGIN: "http://localhost:3000",
+      UPLOAD_DIR: ".uploads/test",
     },
   },
 });

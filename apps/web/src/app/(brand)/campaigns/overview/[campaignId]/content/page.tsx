@@ -15,6 +15,7 @@ import {
 import { ContentStatusFilter } from "../_components/ContentStatusFilter";
 import { StatRow } from "../_components/StatRow";
 import { StatusPill } from "../_components/StatusPill";
+import { WatchVideoLink } from "../_components/WatchVideoLink";
 import { CONTENT_FILTERS, contentFilterSchema } from "../_lib/content-filters";
 import { loadCampaignVideos } from "../_lib/load-overview";
 import { VIDEO_STATUS } from "../_lib/status-meta";
@@ -28,6 +29,7 @@ const COLUMNS = [
   { label: "Content", className: "w-72" },
   { label: "Creator", className: "w-44" },
   { label: "Status", className: "w-44" },
+  { label: "Video", className: "w-32" },
 ];
 
 export default async function ContentPage({ params, searchParams }: ContentPageProps) {
@@ -104,6 +106,14 @@ export default async function ContentPage({ params, searchParams }: ContentPageP
                     </TableCell>
                     <TableCell>
                       <StatusPill meta={VIDEO_STATUS[video.status]} />
+                    </TableCell>
+                    <TableCell>
+                      {video.playbackUrl && (
+                        <WatchVideoLink
+                          href={video.playbackUrl}
+                          testId={`watch-video-${video.creatorName}`}
+                        />
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

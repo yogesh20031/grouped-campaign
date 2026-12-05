@@ -15,6 +15,9 @@ const WEB_PORT = 3100;
 // Without a Resend key the API writes each email here, and the tests read invite links from it.
 const OUTBOX_DIR = path.join(root, "e2e/.outbox");
 rmSync(OUTBOX_DIR, { recursive: true, force: true });
+// Without R2 keys the API keeps uploaded videos on disk here.
+const UPLOAD_DIR = path.join(root, "e2e/.uploads");
+rmSync(UPLOAD_DIR, { recursive: true, force: true });
 
 const database = await startLocalPostgres({ name: "e2e", port: DB_PORT, persistent: false });
 execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
@@ -34,6 +37,7 @@ const children = [
     PORT: String(API_PORT),
     WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
     OUTBOX_DIR,
+    UPLOAD_DIR,
   }),
   run(["--filter", "web", "exec", "next", "start", "--port", String(WEB_PORT)], {
     API_URL: `http://localhost:${API_PORT}`,

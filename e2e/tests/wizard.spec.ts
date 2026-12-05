@@ -189,11 +189,29 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await expect(job.getByTestId("job-status")).toHaveText("Accepted");
   await expect(job.getByTestId("accept-job")).toHaveCount(0);
 
+  // The creator uploads their video and it waits for the brands' review.
+  await job.getByTestId("video-file-input").setInputFiles({
+    name: "saturday.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("a tiny stand-in for a real video file"),
+  });
+  await expect(job.getByTestId("video-review-status")).toHaveText("Waiting for review");
+  await expect(job.getByTestId("submitted-video")).toContainText("saturday.mp4");
+  await expect(job.getByTestId("job-status")).toHaveText("Video submitted");
+  await expect(job.getByTestId("upload-video")).toHaveCount(0);
+
   await logOut(page);
   await logIn(page, bloomEmail);
   await page.waitForURL(/\/campaigns$/);
   await page.goto(brandsUrl.replace(/brands$/, "creators"));
   await expect(page.getByTestId(`creator-row-${creatorName}`)).toContainText("Active");
+
+  // A partner brand sees the video in the Content tab and can open it.
+  await page.goto(brandsUrl.replace(/brands$/, "content"));
+  const watch = page.getByTestId(`watch-video-${creatorName}`);
+  await expect(watch).toBeVisible();
+  const playback = await page.request.get((await watch.getAttribute("href")) ?? "");
+  expect(playback.status()).toBe(200);
 });
 
 test("a brand can switch the list view, search and delete a draft", async ({ page }) => {

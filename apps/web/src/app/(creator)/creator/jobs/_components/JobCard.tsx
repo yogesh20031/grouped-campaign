@@ -2,10 +2,17 @@ import { formatCents } from "@gc/shared";
 import type { CreatorJob } from "@gc/shared";
 import { Badge, Card, CardContent } from "@gc/ui";
 
-import { canAnswerJob, jobBrandLine, jobEndLine, jobStatusBadge } from "../_lib/job-display";
+import {
+  canAnswerJob,
+  jobBrandLine,
+  jobEndLine,
+  jobStatusBadge,
+  showsVideoSection,
+} from "../_lib/job-display";
 import { JobAnswerButtons } from "./JobAnswerButtons";
+import { JobVideo } from "./JobVideo";
 
-export function JobCard({ job }: { job: CreatorJob }) {
+export function JobCard({ job, uploadsEnabled }: { job: CreatorJob; uploadsEnabled: boolean }) {
   const badge = jobStatusBadge(job.status);
 
   return (
@@ -38,6 +45,8 @@ export function JobCard({ job }: { job: CreatorJob }) {
           {job.videoScripts.length > 0 && <JobVideoScripts scripts={job.videoScripts} />}
 
           {canAnswerJob(job) && <JobAnswerButtons jobId={job.id} />}
+
+          {showsVideoSection(job) && <JobVideo job={job} uploadsEnabled={uploadsEnabled} />}
         </CardContent>
       </Card>
     </li>

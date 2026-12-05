@@ -1,19 +1,30 @@
 import dayjs from "dayjs";
 
-import type { CreatorJob } from "@gc/shared";
+import type { CreatorJob, JobVideo } from "@gc/shared";
 
 type BadgeVariant = "available" | "secondary" | "destructive";
 
 const JOB_STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
   NEW: { label: "New", variant: "available" },
   ACTIVE: { label: "Accepted", variant: "secondary" },
-  IN_PROGRESS: { label: "In progress", variant: "secondary" },
+  IN_PROGRESS: { label: "Video submitted", variant: "secondary" },
   COMPLETED: { label: "Completed", variant: "secondary" },
   DECLINED: { label: "Declined", variant: "destructive" },
   EXPIRED: { label: "Expired", variant: "destructive" },
 };
 
 const OPEN_CAMPAIGN_STATUSES = ["SCHEDULED", "ACTIVE"];
+const WORKING_STATUSES = ["ACTIVE", "IN_PROGRESS", "COMPLETED"];
+
+const VIDEO_REVIEW: Record<JobVideo["reviewStatus"], { label: string; variant: BadgeVariant }> = {
+  PENDING: { label: "Waiting for review", variant: "secondary" },
+  APPROVED: { label: "Approved", variant: "available" },
+  REVISION: { label: "Changes requested", variant: "destructive" },
+};
+
+export const videoReviewBadge = (status: JobVideo["reviewStatus"]) => VIDEO_REVIEW[status];
+
+export const showsVideoSection = (job: CreatorJob) => WORKING_STATUSES.includes(job.status);
 
 export const jobStatusBadge = (status: string) =>
   JOB_STATUS[status] ?? { label: status, variant: "secondary" as const };

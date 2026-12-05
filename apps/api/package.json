@@ -17,6 +17,7 @@
     "@gc/shared": "workspace:*",
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "6.19.3",
+    "aws4fetch": "^1.0.20",
     "fastify": "^5.6.1",
     "zod": "catalog:"
   },

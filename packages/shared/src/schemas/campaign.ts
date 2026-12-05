@@ -22,8 +22,10 @@ import { MAX_INVITED_BRANDS } from "../money";
 export const MIN_CASH_REWARD_CENTS = 5_000;
 export const MAX_CAMPAIGN_CREATORS = 10;
 
-const without = <T extends string, Excluded extends T>(source: Record<string, T>, excluded: Excluded) =>
-  Object.values(source).filter((value): value is Exclude<T, Excluded> => value !== excluded);
+const without = <T extends string, Excluded extends T>(
+  source: Record<string, T>,
+  excluded: Excluded,
+) => Object.values(source).filter((value): value is Exclude<T, Excluded> => value !== excluded);
 
 export const CAMPAIGN_GOALS = without(CampaignGoalType, CampaignGoalType.NONE);
 export const PROMOTION_TYPES = [
@@ -231,18 +233,21 @@ export const campaignVideoSchema = z.object({
   version: z.number(),
   status: z.enum(CAMPAIGN_VIDEO_STATUSES),
   submittedAt: z.string().nullable(),
+  playbackUrl: z.string().nullable(),
 });
 export type CampaignVideoView = z.infer<typeof campaignVideoSchema>;
 
 export const campaignVideoListResponseSchema = z.object({ videos: z.array(campaignVideoSchema) });
 
-export const creatorDirectoryItemSchema = campaignCreatorSchema.omit({ rewardCents: true, status: true });
+export const creatorDirectoryItemSchema = campaignCreatorSchema.omit({
+  rewardCents: true,
+  status: true,
+});
 export type CreatorDirectoryItem = z.infer<typeof creatorDirectoryItemSchema>;
 
 export const creatorDirectoryResponseSchema = z.object({
   creators: z.array(creatorDirectoryItemSchema),
 });
-
 
 export const WIZARD_STEP_LABELS: Record<WizardStep, string> = {
   basics: "Campaign Basics",
@@ -297,10 +302,15 @@ export function campaignMissingFields(campaign: MissingFieldsInput): MissingFiel
   if (!basics.campaignGoalType) add(WIZARD_STEPS.BASICS, "Campaign Goal");
   if (!basics.campaignPromotionType) add(WIZARD_STEPS.BASICS, "Promotion Type");
   if (basics.campaignPromotionType === CampaignPromotionType.PHYSICAL_PRODUCT) {
-    if (!basics.promotionDetails?.productDescription) add(WIZARD_STEPS.BASICS, "Physical Product Name");
-    if (!basics.promotionDetails?.productUrl) add(WIZARD_STEPS.BASICS, "Physical Product Promotion URL");
+    if (!basics.promotionDetails?.productDescription)
+      add(WIZARD_STEPS.BASICS, "Physical Product Name");
+    if (!basics.promotionDetails?.productUrl)
+      add(WIZARD_STEPS.BASICS, "Physical Product Promotion URL");
   }
-  if (basics.campaignPromotionType === CampaignPromotionType.ONLINE_SERVICE && !basics.promotionDetails?.productUrl) {
+  if (
+    basics.campaignPromotionType === CampaignPromotionType.ONLINE_SERVICE &&
+    !basics.promotionDetails?.productUrl
+  ) {
     add(WIZARD_STEPS.BASICS, "Online Service URL");
   }
   if (!basics.description.trim()) add(WIZARD_STEPS.BASICS, "Description");
@@ -309,10 +319,12 @@ export function campaignMissingFields(campaign: MissingFieldsInput): MissingFiel
   if (basics.contentOwnershipType && basics.businessUsageRightTypes.length === 0) {
     add(WIZARD_STEPS.BASICS, "Business Usage Rights");
   }
-  if (basics.contentOwnershipType && !basics.usageDurationType) add(WIZARD_STEPS.BASICS, "Usage Duration");
+  if (basics.contentOwnershipType && !basics.usageDurationType)
+    add(WIZARD_STEPS.BASICS, "Usage Duration");
 
   if (!videoPreferences.campaignVideoType) add(WIZARD_STEPS.VIDEO_PREFERENCES, "Video 1: Type");
-  if (!videoPreferences.videoOrientationType) add(WIZARD_STEPS.VIDEO_PREFERENCES, "Video 1: Orientation");
+  if (!videoPreferences.videoOrientationType)
+    add(WIZARD_STEPS.VIDEO_PREFERENCES, "Video 1: Orientation");
   if (!videoPreferences.videoDurationType) add(WIZARD_STEPS.VIDEO_PREFERENCES, "Video 1: Duration");
   if (!videoPreferences.script.trim()) add(WIZARD_STEPS.VIDEO_PREFERENCES, "Video 1: Script");
   if (!videoPreferences.videoQualityType) add(WIZARD_STEPS.VIDEO_PREFERENCES, "Video 1: Quality");
