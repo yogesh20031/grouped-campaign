@@ -87,6 +87,10 @@ DATABASE_URL="<neon direct>" DIRECT_URL="<neon direct>" SEED_PASSWORD="<pick one
 
 ### 5. Real emails (optional)
 
-Create a key at resend.com and set `RESEND_API_KEY` on Render. Until you verify a domain in Resend, its test
-sender `onboarding@resend.dev` only delivers to the email your Resend account uses; after verifying, set
-`EMAIL_FROM` to an address on that domain.
+Without a domain, use Brevo: add your email as a sender in Brevo (Senders, Domains & Dedicated IPs → Senders)
+and confirm it, create an API key (SMTP & API → API Keys), then set `BREVO_API_KEY` on Render and `EMAIL_FROM`
+to that address, e.g. `Veel <you@gmail.com>`. Brevo is used before Resend when both keys are set.
+
+With a domain, Resend works too: create a key at resend.com and set `RESEND_API_KEY` on Render. Until you
+verify a domain in Resend, its test sender `onboarding@resend.dev` only delivers to the email your Resend
+account uses; after verifying, set `EMAIL_FROM` to an address on that domain.

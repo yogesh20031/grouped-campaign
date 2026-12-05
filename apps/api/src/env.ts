@@ -10,6 +10,8 @@ const envSchema = z.object({
   WEB_URL: z.string().trim().min(1).optional().catch(undefined),
   // An empty value in .env counts as not set, so local development falls back to logging emails.
   RESEND_API_KEY: z.string().trim().min(1).optional().catch(undefined),
+  // Brevo sends to any address once the EMAIL_FROM address is verified in Brevo, no domain needed.
+  BREVO_API_KEY: z.string().trim().min(1).optional().catch(undefined),
   EMAIL_FROM: z.string().trim().min(1).default("Veel <onboarding@resend.dev>").catch("Veel <onboarding@resend.dev>"),
   OUTBOX_DIR: z.string().trim().min(1).optional().catch(undefined),
 });
