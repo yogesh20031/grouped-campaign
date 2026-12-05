@@ -12,6 +12,7 @@ import { authRoutes } from "./routes/auth";
 import { campaignRoutes } from "./routes/campaigns";
 import { creatorRoutes } from "./routes/creators";
 import { invitationRoutes } from "./routes/invitations";
+import { jobRoutes } from "./routes/jobs";
 
 type AppDependencies = { mailer?: Mailer };
 
@@ -47,6 +48,7 @@ export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   await app.register(campaignRoutes, { prefix: "/v1", mailer, webUrl: webUrlOf(env) });
   await app.register(invitationRoutes, { prefix: "/v1" });
   await app.register(creatorRoutes, { prefix: "/v1" });
+  await app.register(jobRoutes, { prefix: "/v1" });
 
   return app;
 }

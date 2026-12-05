@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { invitationPathFor, logOut, PASSWORD, signUpBrand, signUpCreator, uniqueEmail } from "./helpers";
+import {
+  invitationPathFor,
+  logIn,
+  logOut,
+  PASSWORD,
+  signUpBrand,
+  signUpCreator,
+  uniqueEmail,
+} from "./helpers";
 
 async function createDraft(page: Page) {
   await page.getByTestId("create-campaign-button").click();
@@ -18,7 +26,9 @@ async function fillBasics(page: Page) {
   await page.getByText("Physical Product", { exact: true }).click();
   await page.getByTestId("physical-product-description-input").fill("Oat latte");
   await page.getByTestId("physical-product-save-btn").click();
-  await expect(page.getByTestId("physical-product-url-error")).toHaveText("Please enter a valid URL");
+  await expect(page.getByTestId("physical-product-url-error")).toHaveText(
+    "Please enter a valid URL",
+  );
   await page.getByTestId("physical-product-url-input").fill("brewlab.test/oat-latte");
   await page.getByTestId("physical-product-save-btn").click();
   await expect(page.getByTestId("physical-product-form-group")).toBeHidden();
@@ -34,7 +44,9 @@ async function fillBasics(page: Page) {
   await page.getByText("1 year", { exact: true }).click();
   await page.getByTestId("content-usage-rights-done-button").click();
 
-  await page.getByPlaceholder("Provide your campaign description").fill("A day at our coffee shop.");
+  await page
+    .getByPlaceholder("Provide your campaign description")
+    .fill("A day at our coffee shop.");
 }
 
 async function fillVideoPreferences(page: Page) {
@@ -42,12 +54,16 @@ async function fillVideoPreferences(page: Page) {
   await page.getByText("Portrait", { exact: true }).click();
   await page.getByText("30 seconds", { exact: true }).click();
   await page.getByText("Full HD (1080p)", { exact: true }).click();
-  await page.getByPlaceholder("Provide the script for the video").fill("Start at the counter, end with a sip.");
+  await page
+    .getByPlaceholder("Provide the script for the video")
+    .fill("Start at the counter, end with a sip.");
 }
 
-test("a brand builds a grouped campaign, invites a brand, splits the fee and launches it", async ({ page }) => {
+test("a brand builds a grouped campaign, invites a brand, splits the fee and launches it", async ({
+  page,
+}) => {
   const creatorName = `Maya ${Date.now()}`;
-  await signUpCreator(page, { displayName: creatorName });
+  const creatorEmail = await signUpCreator(page, { displayName: creatorName });
   await logOut(page);
   await signUpBrand(page);
   await createDraft(page);
@@ -68,7 +84,9 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await page.getByTestId("invited-brand-0-name").fill("Bloom Florist");
   const bloomEmail = uniqueEmail("bloom");
   await page.getByTestId("invited-brand-0-email").fill(bloomEmail);
-  await expect(page.getByTestId("invite-brands-summary")).toContainText("2 businesses in the video");
+  await expect(page.getByTestId("invite-brands-summary")).toContainText(
+    "2 businesses in the video",
+  );
   await continueTo(page, "rewards");
 
   await page.getByTestId("fixed-reward-input").fill("100");
@@ -101,11 +119,18 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await logOut(page);
   const invitationPath = invitationPathFor(bloomEmail);
   await page.goto(invitationPath);
-  await expect(page.getByTestId("invitation-title")).toHaveText("Brew Lab invited you to “Saturday on Main Street”");
+  await expect(page.getByTestId("invitation-title")).toHaveText(
+    "Brew Lab invited you to “Saturday on Main Street”",
+  );
   await expect(page.getByTestId("invitation-share")).toHaveText("$30");
+  await expect(page.getByTestId("invitation-host-scripts")).toContainText("Brew Lab");
+  await expect(page.getByTestId("invitation-host-scripts")).toContainText(
+    "Start at the counter, end with a sip.",
+  );
 
   await page.getByTestId("invitation-sign-up").click();
   await expect(page.getByLabel("Email")).toHaveValue(bloomEmail);
+  await expect(page.getByLabel("Email")).not.toBeEditable();
   await page.getByLabel("Full name").fill("Rosa Bloom");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByLabel("Business name").fill("Bloom Florist");
@@ -117,14 +142,20 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await page.getByTestId("invitation-brief-input").fill("Show our peonies on the counter.");
   await page.getByTestId("accept-invitation").click();
   await page.waitForURL(/\/campaigns$/);
-  await expect(page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" })).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" }),
+  ).toBeVisible();
 
   await page.goto(invitationPath);
   await expect(page.getByTestId("invitation-closed")).toHaveText("This invite has been accepted.");
 
   // Both brands open the overview from the card and see the same creators and brands.
   await page.goto("/campaigns");
-  await page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" }).getByText("Creators").click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Saturday on Main Street" })
+    .getByText("Creators")
+    .click();
   await expect(page).toHaveURL(/\/campaigns\/overview\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "Saturday on Main Street" })).toBeVisible();
   await expect(page.getByTestId("video-review-empty")).toBeVisible();
@@ -142,6 +173,27 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await expect(bloomRow).toContainText("Joined");
   await expect(bloomRow).toContainText("$30");
   await expect(bloomRow).toContainText("Show our peonies on the counter.");
+  const brandsUrl = page.url();
+
+  // The picked creator sees the launched campaign with both brands' scripts and accepts it.
+  await logOut(page);
+  await logIn(page, creatorEmail);
+  await page.waitForURL("**/creator/jobs");
+  const job = page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" });
+  await expect(job).toContainText("Grouped · Brew Lab, Bloom Florist");
+  await expect(job).toContainText("$100/video");
+  await expect(job).toContainText("Start at the counter, end with a sip.");
+  await expect(job).toContainText("Show our peonies on the counter.");
+  await expect(job.getByTestId("job-status")).toHaveText("New");
+  await job.getByTestId("accept-job").click();
+  await expect(job.getByTestId("job-status")).toHaveText("Accepted");
+  await expect(job.getByTestId("accept-job")).toHaveCount(0);
+
+  await logOut(page);
+  await logIn(page, bloomEmail);
+  await page.waitForURL(/\/campaigns$/);
+  await page.goto(brandsUrl.replace(/brands$/, "creators"));
+  await expect(page.getByTestId(`creator-row-${creatorName}`)).toContainText("Active");
 });
 
 test("a brand can switch the list view, search and delete a draft", async ({ page }) => {
@@ -168,7 +220,9 @@ test("a brand can switch the list view, search and delete a draft", async ({ pag
   await expect(page.getByText("No campaigns match “nothing like this”.")).toBeVisible();
 });
 
-test("a normal UGC campaign has no Invite Brands step and lists missing fields before launch", async ({ page }) => {
+test("a normal UGC campaign has no Invite Brands step and lists missing fields before launch", async ({
+  page,
+}) => {
   await signUpBrand(page);
   await createDraft(page);
   const basicsUrl = page.url();
@@ -199,7 +253,9 @@ test("invite brands checks each email before saving", async ({ page }) => {
   await page.getByTestId("invited-brand-0-name").fill("Bloom Florist");
   await page.getByTestId("invited-brand-0-email").fill("not-an-email");
   await page.getByTestId("wizard-continue").click();
-  await expect(page.getByTestId("invited-brand-0-email-error")).toHaveText("Enter a valid email address");
+  await expect(page.getByTestId("invited-brand-0-email-error")).toHaveText(
+    "Enter a valid email address",
+  );
   await expect(page).toHaveURL(/\/inviteBrands$/);
 
   await page.getByTestId("add-invited-brand").click();
