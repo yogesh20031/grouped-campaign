@@ -7,23 +7,37 @@ import { MAX_VIDEO_BYTES, startVideoUploadSchema, VIDEO_MIME_TYPES } from "@gc/s
 import { Button, Progress } from "@gc/ui";
 
 import { finishVideoUploadAction, startVideoUploadAction } from "../actions";
+import { compressVideo } from "../_lib/compress-video";
 import { uploadFile } from "../_lib/upload-file";
 
 type UploadState =
   | { step: "idle"; message: string }
+  | { step: "compressing"; percent: number }
   | { step: "uploading"; percent: number }
   | { step: "finishing" };
 
 const ACCEPT = VIDEO_MIME_TYPES.join(",");
 const MAX_MB = MAX_VIDEO_BYTES / (1024 * 1024);
+// Bigger originals are fine because they shrink on the device; only the compressed file must fit MAX_MB.
+const MAX_SOURCE_BYTES = 4 * 1024 * 1024 * 1024;
 const IDLE: UploadState = { step: "idle", message: "" };
+const isVideoType = (type: string): boolean => VIDEO_MIME_TYPES.some((allowed) => allowed === type);
 
 export function VideoUploader({ jobId, isNewVersion }: { jobId: string; isNewVersion: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<UploadState>(IDLE);
   const fail = (message: string) => setState({ step: "idle", message });
 
-  const upload = async (file: File) => {
+  const upload = async (original: File) => {
+    if (!isVideoType(original.type)) return fail("Upload an MP4, MOV or WebM video");
+    if (original.size > MAX_SOURCE_BYTES)
+      return fail("This video is too long. Trim it and try again.");
+
+    setState({ step: "compressing", percent: 0 });
+    const { file } = await compressVideo(original, (percent) =>
+      setState({ step: "compressing", percent }),
+    );
+
     const input = { fileName: file.name, mimeType: file.type, sizeBytes: file.size };
     const checked = startVideoUploadSchema.safeParse(input);
     if (!checked.success) return fail(checked.error.issues[0]?.message ?? "Choose a video.");
@@ -67,7 +81,10 @@ export function VideoUploader({ jobId, isNewVersion }: { jobId: string; isNewVer
           <Button onClick={() => inputRef.current?.click()} dataTestId="upload-video">
             {isNewVersion ? "Upload new version" : "Upload video"}
           </Button>
-          <p className="text-muted-foreground text-xs">MP4, MOV or WebM, up to {MAX_MB} MB.</p>
+          <p className="text-muted-foreground text-xs">
+            MP4, MOV or WebM. We shrink it to 720p before uploading; it must end up under {MAX_MB}{" "}
+            MB.
+          </p>
           {state.message && (
             <p className="text-destructive text-sm" role="alert" data-testid="upload-error">
               {state.message}
@@ -75,15 +92,38 @@ export function VideoUploader({ jobId, isNewVersion }: { jobId: string; isNewVer
           )}
         </>
       )}
+      {state.step === "compressing" && (
+        <StepProgress
+          percent={state.percent}
+          label="Making your video smaller…"
+          testId="compress-progress"
+        />
+      )}
       {state.step === "uploading" && (
-        <div className="space-y-1" data-testid="upload-progress">
-          <Progress value={state.percent} aria-label="Upload progress" />
-          <p className="text-muted-foreground text-xs">Uploading… {state.percent}%</p>
-        </div>
+        <StepProgress percent={state.percent} label="Uploading…" testId="upload-progress" />
       )}
       {state.step === "finishing" && (
         <p className="text-muted-foreground text-sm">Checking your video…</p>
       )}
+    </div>
+  );
+}
+
+function StepProgress({
+  percent,
+  label,
+  testId,
+}: {
+  percent: number;
+  label: string;
+  testId: string;
+}) {
+  return (
+    <div className="space-y-1" data-testid={testId}>
+      <Progress value={percent} aria-label={label} />
+      <p className="text-muted-foreground text-xs">
+        {label} {percent}%
+      </p>
     </div>
   );
 }

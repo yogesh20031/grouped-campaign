@@ -208,9 +208,10 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
 
   // A partner brand sees the video in the Content tab and can open it.
   await page.goto(brandsUrl.replace(/brands$/, "content"));
-  const watch = page.getByTestId(`watch-video-${creatorName}`);
-  await expect(watch).toBeVisible();
-  const playback = await page.request.get((await watch.getAttribute("href")) ?? "");
+  await page.getByTestId(`watch-video-${creatorName}`).click();
+  const player = page.getByRole("dialog").getByTestId("video-player");
+  await expect(player).toBeVisible();
+  const playback = await page.request.get((await player.getAttribute("src")) ?? "");
   expect(playback.status()).toBe(200);
 });
 

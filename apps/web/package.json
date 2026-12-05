@@ -10,10 +10,11 @@
   },
   "dependencies": {
     "@gc/shared": "workspace:*",
-    "@tanstack/react-query": "^5.90.5",
     "@gc/ui": "workspace:*",
+    "@tanstack/react-query": "^5.90.5",
     "dayjs": "^1.11.19",
     "lucide-react": "^0.555.0",
+    "mediabunny": "^1.66.5",
     "motion": "^12.34.0",
     "next": "16.2.4",
     "react": "catalog:",

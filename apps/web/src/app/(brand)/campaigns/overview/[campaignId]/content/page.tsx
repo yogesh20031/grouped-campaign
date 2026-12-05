@@ -15,7 +15,7 @@ import {
 import { ContentStatusFilter } from "../_components/ContentStatusFilter";
 import { StatRow } from "../_components/StatRow";
 import { StatusPill } from "../_components/StatusPill";
-import { WatchVideoLink } from "../_components/WatchVideoLink";
+import { WatchVideoButton } from "../_components/WatchVideoButton";
 import { CONTENT_FILTERS, contentFilterSchema } from "../_lib/content-filters";
 import { loadCampaignVideos } from "../_lib/load-overview";
 import { VIDEO_STATUS } from "../_lib/status-meta";
@@ -109,8 +109,10 @@ export default async function ContentPage({ params, searchParams }: ContentPageP
                     </TableCell>
                     <TableCell>
                       {video.playbackUrl && (
-                        <WatchVideoLink
-                          href={video.playbackUrl}
+                        <WatchVideoButton
+                          src={video.playbackUrl}
+                          title={video.fileName || "Video"}
+                          description={`${video.creatorName || "Creator"} · Version ${video.version}`}
                           testId={`watch-video-${video.creatorName}`}
                         />
                       )}
