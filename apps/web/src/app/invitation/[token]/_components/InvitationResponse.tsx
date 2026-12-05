@@ -4,6 +4,8 @@ import { useActionState } from "react";
 
 import { Alert, AlertDescription, Button, FieldLabel, Textarea } from "@gc/ui";
 
+import { submitWithoutReset } from "@/helpers/submitWithoutReset";
+
 import { acceptInvitationAction, declineInvitationAction } from "../actions";
 import type { InvitationActionState } from "../actions";
 
@@ -28,17 +30,17 @@ export function InvitationResponse({ token }: { token: string }) {
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       )}
-      <form action={acceptAction} className="space-y-4">
+      <form onSubmit={submitWithoutReset(acceptAction)} className="space-y-4">
         <div className="space-y-2">
           <FieldLabel htmlFor="brief" dataTestId="invitation-brief-label">
-            What should creators show about your business? (Optional)
+            Your video script (Optional)
           </FieldLabel>
           <Textarea
             id="brief"
             name="brief"
             rows={3}
             maxLength={2000}
-            placeholder="e.g. Show our cinnamon buns by the window."
+            placeholder="What should creators show about your business? e.g. Show our cinnamon buns by the window."
             dataTestId="invitation-brief-input"
           />
         </div>

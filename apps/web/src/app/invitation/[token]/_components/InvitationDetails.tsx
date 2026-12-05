@@ -34,6 +34,8 @@ export function InvitationDetails({ invitation }: { invitation: InvitationPrevie
         />
       </dl>
 
+      {campaign.hostScripts.length > 0 && <HostScripts scripts={campaign.hostScripts} />}
+
       <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
         <li>
           Each video features {campaign.organizerName}
@@ -62,5 +64,27 @@ function DetailTile({ label, value, testId }: { label: string; value: string; te
         {value}
       </dd>
     </div>
+  );
+}
+
+function HostScripts({ scripts }: { scripts: InvitationPreview["campaign"]["hostScripts"] }) {
+  return (
+    <section
+      className="space-y-2"
+      aria-labelledby="host-scripts-title"
+      data-testid="invitation-host-scripts"
+    >
+      <h2 id="host-scripts-title" className="text-sm font-semibold">
+        Video scripts
+      </h2>
+      <ul className="space-y-2">
+        {scripts.map((host) => (
+          <li key={host.brandName} className="bg-muted/50 space-y-1 rounded-xl p-3">
+            <p className="text-muted-foreground text-xs font-medium">{host.brandName}</p>
+            <p className="text-sm whitespace-pre-line">{host.script}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -104,7 +104,7 @@ export function InviteBrandsStep({ campaign }: { campaign: CampaignDetail }) {
         <div className="text-muted-foreground space-y-1 text-sm">
           <p>What invited brands can do:</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>See the campaign, add their own brief, and accept or decline.</li>
+            <li>See the campaign, add their own video script, and accept or decline.</li>
             <li>Approve each video and pay their share when they approve it. Nobody pays upfront.</li>
             <li>Download approved videos. Sharing them to Instagram or Facebook needs a Veel plan.</li>
           </ul>

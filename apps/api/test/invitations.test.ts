@@ -23,7 +23,12 @@ const BELLA = { name: "Bella's Bakery", email: "bella@bakery.test" };
 const PAGE = { name: "Page & Co", email: "page@books.test" };
 
 const bellaSignUp = (overrides: Record<string, unknown> = {}) =>
-  brandSignUp({ email: BELLA.email, fullName: "Bella Rossi", businessName: "Bella's Bakery", ...overrides });
+  brandSignUp({
+    email: BELLA.email,
+    fullName: "Bella Rossi",
+    businessName: "Bella's Bakery",
+    ...overrides,
+  });
 
 const preview = (token: string) => app.inject({ method: "GET", url: `/v1/invitations/${token}` });
 
@@ -31,7 +36,10 @@ beforeEach(async () => {
   app = await createTestApp();
   organizer = (await signUp(app, brandSignUp())).token;
   const maya = (await signUp(app, creatorSignUp())).user.id;
-  const draft = await createFilledDraft(app, organizer, { creatorIds: [maya], invitedBrands: [BELLA, PAGE] });
+  const draft = await createFilledDraft(app, organizer, {
+    creatorIds: [maya],
+    invitedBrands: [BELLA, PAGE],
+  });
   campaignId = draft.id;
 });
 
@@ -45,7 +53,13 @@ describe("sending invites", () => {
   });
 
   it("emails every invited brand a link when the campaign is published", async () => {
-    const { status } = await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
+    const { status } = await call(
+      app,
+      "POST",
+      `/campaigns/${campaignId}/publish`,
+      organizer,
+      validPublish(),
+    );
     expect(status).toBe(200);
     expect(sentEmails.map((email) => email.to).sort()).toEqual([PAGE.email, BELLA.email].sort());
 
@@ -83,8 +97,23 @@ describe("invite page", () => {
         totalFeeCents: 30_000,
         shareCents: 10_000,
         otherBrandNames: [PAGE.name],
+        hostScripts: [{ brandName: "Brew Lab", script: "My perfect Saturday starts here." }],
       },
     });
+  });
+
+  it("shows the video scripts of brands that already joined", async () => {
+    const bellaToken = invitationTokenFor(BELLA.email);
+    const bella = await signUp(app, bellaSignUp({ invitationToken: bellaToken }));
+    await call(app, "POST", `/invitations/${bellaToken}/accept`, bella.token, {
+      brief: "Show the cinnamon buns by the window.",
+    });
+
+    const response = await preview(invitationTokenFor(PAGE.email));
+    expect(response.json().invitation.campaign.hostScripts).toEqual([
+      { brandName: "Brew Lab", script: "My perfect Saturday starts here." },
+      { brandName: "Bella's Bakery", script: "Show the cinnamon buns by the window." },
+    ]);
   });
 
   it("rejects a made-up token", async () => {
@@ -114,7 +143,9 @@ describe("answering an invite", () => {
     });
     expect(accepted).toEqual({ status: 200, body: { campaignId, status: "ACCEPTED" } });
 
-    const brand = await prisma.campaignBrand.findFirstOrThrow({ where: { invitedEmail: BELLA.email } });
+    const brand = await prisma.campaignBrand.findFirstOrThrow({
+      where: { invitedEmail: BELLA.email },
+    });
     expect(brand).toMatchObject({
       status: "ACCEPTED",
       businessId: bella.user.business?.id,
@@ -138,7 +169,10 @@ describe("answering an invite", () => {
 
   it("does not let another brand use a forwarded link", async () => {
     const token = invitationTokenFor(BELLA.email);
-    const other = await signUp(app, brandSignUp({ email: "other@brand.test", businessName: "Other" }));
+    const other = await signUp(
+      app,
+      brandSignUp({ email: "other@brand.test", businessName: "Other" }),
+    );
     const { status, body } = await call(app, "POST", `/invitations/${token}/accept`, other.token);
     expect(status).toBe(403);
     expect(body.error.message).toContain(BELLA.email);
@@ -165,7 +199,8 @@ describe("answering an invite", () => {
     expect(declined.body.status).toBe("DECLINED");
 
     const brands = await prisma.campaignBrand.findMany({ where: { campaignId } });
-    const share = (email: string | null) => brands.find((brand) => brand.invitedEmail === email)?.shareCents;
+    const share = (email: string | null) =>
+      brands.find((brand) => brand.invitedEmail === email)?.shareCents;
     expect(brands.find((brand) => brand.invitedEmail === BELLA.email)?.status).toBe("DECLINED");
     expect(share(BELLA.email)).toBe(0);
     expect(share(PAGE.email)).toBe(15_000);

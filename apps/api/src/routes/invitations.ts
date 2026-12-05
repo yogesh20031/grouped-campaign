@@ -30,7 +30,13 @@ const findInvitation = (token: string) =>
     include: {
       campaignBrand: {
         include: {
-          campaign: { include: { brands: { include: { business: true } }, creators: true } },
+          campaign: {
+            include: {
+              brands: { include: { business: true }, orderBy: { createdAt: "asc" } },
+              creators: true,
+              videoRequirements: { orderBy: { position: "asc" }, take: 1 },
+            },
+          },
         },
       },
     },
@@ -55,10 +61,14 @@ async function requireInvitedBrand(request: Parameters<typeof requireBusiness>[0
   const { user, business } = await requireBusiness(request);
   const invitation = await loadInvitation(token);
   if (user.email.toLowerCase() !== invitation.email.toLowerCase()) {
-    throw forbidden(`This invite was sent to ${invitation.email}. Log in with that email to respond.`);
+    throw forbidden(
+      `This invite was sent to ${invitation.email}. Log in with that email to respond.`,
+    );
   }
-  if (isExpired(invitation)) throw conflict("This invite has expired. Ask the brand that invited you to send a new one.");
-  if (invitation.status !== InvitationStatus.PENDING) throw conflict("This invite has already been answered.");
+  if (isExpired(invitation))
+    throw conflict("This invite has expired. Ask the brand that invited you to send a new one.");
+  if (invitation.status !== InvitationStatus.PENDING)
+    throw conflict("This invite has already been answered.");
   if (CLOSED_CAMPAIGN_STATUSES.includes(invitation.campaignBrand.campaign.status)) {
     throw conflict("This campaign has ended.");
   }
@@ -72,9 +82,25 @@ function toPreview(invitation: InvitationWithCampaign): InvitationPreview {
   const otherBrandNames = campaign.brands
     .filter((brand) => brand.role === CampaignBrandRole.PARTNER && brand.id !== campaignBrand.id)
     .filter(
-      (brand) => brand.status === CampaignBrandStatus.INVITED || brand.status === CampaignBrandStatus.ACCEPTED,
+      (brand) =>
+        brand.status === CampaignBrandStatus.INVITED ||
+        brand.status === CampaignBrandStatus.ACCEPTED,
     )
     .map((brand) => brand.business?.name ?? brand.invitedName ?? "Another brand");
+  const organizerName = organizer?.business?.name ?? "A brand on Veel";
+  // The organizer's script is the campaign's video script; partners add theirs when they accept.
+  const organizerScript = campaign.videoRequirements[0]?.script.trim() ?? "";
+  const partnerScripts = campaign.brands
+    .filter((brand) => brand.role === CampaignBrandRole.PARTNER && brand.id !== campaignBrand.id)
+    .filter((brand) => brand.status === CampaignBrandStatus.ACCEPTED && brand.brief.trim() !== "")
+    .map((brand) => ({
+      brandName: brand.business?.name ?? brand.invitedName ?? "Another brand",
+      script: brand.brief.trim(),
+    }));
+  const hostScripts = [
+    ...(organizerScript ? [{ brandName: organizerName, script: organizerScript }] : []),
+    ...partnerScripts,
+  ];
 
   return {
     status: effectiveStatus(invitation),
@@ -84,13 +110,14 @@ function toPreview(invitation: InvitationWithCampaign): InvitationPreview {
     campaign: {
       id: campaign.id,
       name: campaign.name,
-      organizerName: organizer?.business?.name ?? "A brand on Veel",
+      organizerName,
       description: campaign.description,
       endedAt: campaign.endedAt?.toISOString() ?? null,
       creatorCount: campaign.creators.length,
       totalFeeCents: campaign.totalFeeCents,
       shareCents: campaignBrand.shareCents,
       otherBrandNames,
+      hostScripts,
     },
   };
 }
@@ -115,13 +142,22 @@ export async function invitationRoutes(app: FastifyInstance) {
     await prisma.$transaction(async (tx) => {
       // Only a still-pending invite flips, so two clicks or two tabs can't both accept it.
       const accepted = await tx.brandInvitation.updateMany({
-        where: { id: invitation.id, status: InvitationStatus.PENDING, expiresAt: { gt: new Date() } },
+        where: {
+          id: invitation.id,
+          status: InvitationStatus.PENDING,
+          expiresAt: { gt: new Date() },
+        },
         data: { status: InvitationStatus.ACCEPTED, respondedAt: new Date() },
       });
       if (accepted.count === 0) throw conflict("This invite has already been answered.");
       await tx.campaignBrand.update({
         where: { id: invitation.campaignBrandId },
-        data: { businessId: business.id, status: CampaignBrandStatus.ACCEPTED, acceptedAt: new Date(), brief },
+        data: {
+          businessId: business.id,
+          status: CampaignBrandStatus.ACCEPTED,
+          acceptedAt: new Date(),
+          brief,
+        },
       });
       await tx.activityLog.create({
         data: {

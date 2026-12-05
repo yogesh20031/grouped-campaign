@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const INVITATION_STATUSES = ["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "REVOKED"] as const;
+export const INVITATION_STATUSES = [
+  "PENDING",
+  "ACCEPTED",
+  "DECLINED",
+  "EXPIRED",
+  "REVOKED",
+] as const;
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
 
 export const INVITATION_TTL_DAYS = 7;
@@ -25,6 +31,7 @@ export const invitationPreviewSchema = z.object({
     totalFeeCents: z.number(),
     shareCents: z.number(),
     otherBrandNames: z.array(z.string()),
+    hostScripts: z.array(z.object({ brandName: z.string(), script: z.string() })),
   }),
 });
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
@@ -36,7 +43,7 @@ export const invitationResponseResultSchema = z.object({
   status: z.enum(INVITATION_STATUSES),
 });
 
-// The invited brand's own brief: what creators should show about its business in the shared video.
+// The invited brand's own video script: what creators should show about its business in the shared video.
 export const acceptInvitationSchema = z.object({
   brief: z.string().trim().max(2_000).default(""),
 });

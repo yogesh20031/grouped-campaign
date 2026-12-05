@@ -14,7 +14,7 @@ const COLUMNS = [
   { label: "Brand", className: "w-72" },
   { label: "Status", className: "w-48" },
   { label: "Share of creator fee", className: "w-48" },
-  { label: "Brief", className: "w-80" },
+  { label: "Video script", className: "w-80" },
 ];
 
 export default async function BrandsPage({ params }: BrandsPageProps) {
@@ -74,7 +74,7 @@ export default async function BrandsPage({ params }: BrandsPageProps) {
                 </TableCell>
                 <TableCell className="font-medium">{formatCents(brand.shareCents)}</TableCell>
                 <TableCell className="text-muted-foreground text-sm whitespace-normal">
-                  {brand.brief || "–"}
+                  {videoScriptOf(brand, campaign.videoPreferences.script) || "–"}
                 </TableCell>
               </TableRow>
             ))}
@@ -83,4 +83,9 @@ export default async function BrandsPage({ params }: BrandsPageProps) {
       </div>
     </div>
   );
+}
+
+// The organizer writes the campaign's video script in the wizard; partners write theirs when accepting.
+function videoScriptOf(brand: { role: string; brief: string }, campaignScript: string) {
+  return brand.role === CampaignBrandRole.ORGANIZER ? campaignScript : brand.brief;
 }

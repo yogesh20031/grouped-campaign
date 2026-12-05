@@ -36,7 +36,7 @@ export async function acceptInvitationAction(
   const parsed = acceptInvitationSchema.safeParse({
     brief: typeof brief === "string" ? brief : "",
   });
-  if (!parsed.success) return { message: "Keep the brief under 2,000 characters." };
+  if (!parsed.success) return { message: "Keep your video script under 2,000 characters." };
 
   const failure = await respond(token, "accept", parsed.data);
   if (failure) return failure;
