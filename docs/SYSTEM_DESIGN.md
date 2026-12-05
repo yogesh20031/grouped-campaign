@@ -340,8 +340,10 @@ Base path `/v1`. JSON. Bearer token. Every route validates input with Zod.
 | Wizard | `POST /campaigns` (draft), `PATCH /campaigns/:id/basics` (includes `isGrouped`), `/video-preferences`, `/creator-preferences`, `/brands`, `/rewards`, `POST /campaigns/:id/split-preview`, `POST /campaigns/:id/publish` |
 | Campaign reads | `GET /campaigns`, `GET /campaigns/:id` (shape depends on role), `GET /campaigns/:id/activity`, `GET /campaigns/:id/money`, `GET /campaigns/:id/next-action` |
 | Brands | `POST /campaigns/:id/brands/:brandId/ask-again`, `/replace`, `/cover`, `POST /campaigns/:id/cancel`, `PATCH /campaigns/:id/brands/me/brief` |
-| Creators | `GET /creators` (directory, with filters), `GET /creator/jobs`, `GET /creator/jobs/:campaignId`, `POST /creator/jobs/:campaignId/accept`, `/decline` |
-| Videos | `POST /videos/:id/upload-url`, `POST /videos/:id/versions/:n/complete`, `GET /videos/:id`, `GET /videos/:id/download-url` |
+| Creators | `GET /creators` (directory, with filters), `GET /creator/jobs` (each job carries its latest video, review state and whether it can upload), `POST /creator/jobs/:jobId/accept`, `/decline` |
+| Videos (creator) | `POST /creator/jobs/:jobId/videos` (signed upload link), `POST /creator/jobs/:jobId/videos/:versionId/complete` |
+| Videos (brand) | `GET /campaigns/:id/videos` (latest uploaded version, this brand's review, signed playback link) |
+| Local storage | `PUT /storage/upload`, `GET /storage/file`: HMAC-signed stand-in for R2, only registered when R2 isn't set up and not in production |
 | Review | `POST /videos/:id/approve` (approve and pay), `POST /videos/:id/request-changes` |
 | Payments | `GET /payments/:id`, `POST /payments/:id/retry` |
 | Sharing | `POST /videos/:id/share`, `GET /campaigns/:id/posts` |
@@ -368,10 +370,13 @@ Safety: approving, paying and accepting an invite run in a database transaction 
 
 **Video**
 
-- Files go to **Cloudflare R2** (S3-compatible). The bucket is private.
-- Upload: the creator asks the API for a signed upload URL for their own video, the browser uploads straight to R2, then the creator calls "complete". The API checks that the file exists, its size (setting, default 500 MB) and type (mp4, mov, webm). Only then is the version visible to brands.
+- Files go to **Cloudflare R2** (S3-compatible). The bucket is private. Links are signed with `aws4fetch` (`apps/api/src/lib/storage.ts`) and last one hour.
+- Key layout: `campaigns/{campaignId}/videos/{videoId}/v{version}-{uuid}.{mp4|mov|webm}`.
+- Upload: the creator asks the API for a signed upload URL for their own video, the browser uploads straight to R2 (XHR, so it shows progress), then calls "complete". Type (mp4, mov, webm) and size (500 MB, `MAX_VIDEO_BYTES` in `@gc/shared`) are checked before the link is handed out; on complete the API reads the real size from storage. Only then is the version visible to brands.
+- A creator can upload when the job is accepted (`ACTIVE` or `IN_PROGRESS`), the campaign is `SCHEDULED` or `ACTIVE`, and there is no video yet or the latest version has a change request. A started but unfinished upload is replaced by the next one.
+- Complete creates one `VideoReview` (`PENDING`) per reviewing brand: the organizer and every partner that accepted.
 - Download and playback use short-lived signed URLs, given only to the campaign's brands and that creator.
-- Local development uses a disk folder instead of R2, so no extra setup is needed to run it.
+- Local development and tests use a disk folder (`UPLOAD_DIR`) instead of R2, so no extra setup is needed. Production without the four `R2_*` settings switches uploads off and says so on the jobs page (Render's disk is wiped on deploy).
 
 **Local database**
 
@@ -379,8 +384,8 @@ Safety: approving, paying and accepting an invite run in a database transaction 
 
 **Email**
 
-- **Resend** sends the invitation email.
-- Without an API key (local development), the email is printed in the API log and the organizer can use "Copy link".
+- **Brevo** sends the invitation email when `BREVO_API_KEY` is set (delivers to anyone once `EMAIL_FROM` is a verified sender, no domain needed). Otherwise **Resend** when `RESEND_API_KEY` is set.
+- Without an API key (local development), the email is printed in the API log and the organizer can use "Copy link". `OUTBOX_DIR` also writes each email as JSON (the browser tests read invite links from it).
 
 ## 14. Payment flow (documented now, built later)
 
@@ -428,31 +433,32 @@ Open point from the PDF: confirm with the provider that two payers funding one c
 | Database | **Neon** | One project. Pooled connection string for the API, direct string for migrations. |
 | Backend | **Render** | Web service from `apps/api`, defined in `render.yaml`. Runs `prisma migrate deploy` before each start. Free tier sleeps when idle, so the first request after a pause is slow. |
 | Frontend | **Vercel** | Project with root `apps/web`. |
-| Files | **Cloudflare R2** | One private bucket, CORS allows the Vercel domain. |
-| Email | **Resend** | One API key. |
+| Files | **Cloudflare R2** | One private bucket, CORS allows PUT/GET/HEAD from the Vercel domain. Not set up yet: see README step 6. |
+| Email | **Brevo** (or Resend) | One API key plus `EMAIL_FROM`. |
 
 Environment variables:
 
 | App | Variables |
 |---|---|
-| api | `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `WEB_ORIGIN`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `RESEND_API_KEY`, `EMAIL_FROM`, `PAYMENT_PROVIDER=mock`, `MAX_CHANGE_REQUESTS=2`, `MAX_UPLOAD_MB=500`, `INVITE_TTL_DAYS=7` |
-| web | `API_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_APP_URL` |
+| api (in use) | `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `WEB_ORIGIN`, `WEB_URL`, `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`; local only: `UPLOAD_DIR`, `API_PUBLIC_URL`, `OUTBOX_DIR` |
+| api (planned) | `PAYMENT_PROVIDER=mock`, `MAX_CHANGE_REQUESTS=2`, `INVITE_TTL_DAYS=7` |
+| web | `API_URL` |
 
 What I need from you to deploy: a GitHub repo for this folder, and accounts on Neon, Render, Vercel, Cloudflare and Resend. You create the accounts and paste the keys into each dashboard; I prepare the config files and the step-by-step list.
 
 ## 17. Build order
 
-| # | Milestone | Result you can see |
-|---|---|---|
-| 1 | Monorepo, UI components copied into `@gc/ui`, database schema, seed | App starts with Veel's look. Seed has demo brands and creators (Brew Lab, Bella's Bakery, Page & Co; Maya, Leo, Aisha). |
-| 2 | Auth | Sign up and log in as brand or creator. |
-| 3 | Campaign wizard | Merope's five UGC steps, save as draft, publish. Then the "Make this a grouped campaign" switch with Invite Brands and Who pays what. A normal campaign can be published and run by itself. |
-| 4 | Brand invitation | Email with link, sign up through the link, accept or decline, ask again, replace, cover. |
-| 5 | Creator flow | Jobs, accept, upload, new versions. Videos show on the brand side. |
-| 6 | Review and mock payment | Approve & Pay, Request Changes, approvals reset, once-only payout, wallet. |
-| 7 | Download, share, plan gate | Download for all brands, share for organizer, Upgrade Plan for invited brands. |
-| 8 | Overview extras | Brands tab, activity, money summary, next action. |
-| 9 | Deploy | Live on Neon, Render and Vercel, with a README and `PAYMENT_FLOW.md`. |
+| # | Milestone | Result you can see | Status |
+|---|---|---|---|
+| 1 | Monorepo, UI components copied into `@gc/ui`, database schema, seed | App starts with Veel's look. Seed has demo brands and creators (Brew Lab, Bella's Bakery, Page & Co; Maya, Leo, Aisha). | Done |
+| 2 | Auth | Sign up and log in as brand or creator. | Done |
+| 3 | Campaign wizard | Merope's five UGC steps, save as draft, publish. Then the "Make this a grouped campaign" switch with Invite Brands and Who pays what. A normal campaign can be published and run by itself. | Done |
+| 4 | Brand invitation | Email with link, sign up through the link, accept or decline, ask again, replace, cover. | Email, sign-up, accept, decline done. Ask again, replace, cover not yet. |
+| 5 | Creator flow | Jobs, accept, upload, new versions. Videos show on the brand side. | Done. Live uploads wait for the R2 keys. |
+| 6 | Review and mock payment | Approve & Pay, Request Changes, approvals reset, once-only payout, wallet. | Next. `VideoReview` rows already exist per brand; the creator side already shows change requests. |
+| 7 | Download, share, plan gate | Download for all brands, share for organizer, Upgrade Plan for invited brands. | Not started |
+| 8 | Overview extras | Brands tab, activity, money summary, next action. | Brands tab done |
+| 9 | Deploy | Live on Neon, Render and Vercel, with a README and `PAYMENT_FLOW.md`. | Live; `PAYMENT_FLOW.md` not yet |
 
 ## 18. Tests that must pass
 
@@ -496,5 +502,5 @@ What I need from you to deploy: a GitHub repo for this folder, and accounts on N
 | 7 | "Nearby on Veel" list and one-brand-per-category left for later | Your requirement is invitation by email link | |
 | 8 | Monoceros and merope are copied in, but **only the parts the app uses** | Your decision. `packages/ui` (`@gc/ui`) holds 55 of the 121 component folders as plain copied source, with no link to the-pleiades. Not pushed yet: the repo is public | Make the repo private, or push this part yourself |
 | 11 | `docs/reference/` (research PDF, backend prompt, prototype) is not pushed | The repo is public and these are internal Veel documents | Tell me if they should be pushed |
-| 9 | Cloudflare R2 for videos, Resend for email | Both have free tiers and simple setup | |
+| 9 | Cloudflare R2 for videos, Brevo (or Resend) for email | Free tiers and simple setup; Brevo sends to anyone without owning a domain | |
 | 10 | The grouped switch sits at the top of Campaign Basics, off by default | It is the first step, so the stepper is right from the start | Tell me if it should be on the campaign type screen or in Rewards instead |

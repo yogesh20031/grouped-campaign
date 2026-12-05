@@ -4,12 +4,29 @@ A UGC campaign app where a brand can make a campaign a **grouped campaign**: it 
 
 The full plan is in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
+## Where it stands
+
+Live: web on Vercel (`https://grouped-campaign.vercel.app`), API on Render
+(`https://grouped-campaign-api.onrender.com`), database on Neon.
+
+| Built | Notes |
+|---|---|
+| Sign up and log in (brand or creator) | A failed submit keeps what was typed. Sign-up through an invite locks the email to the invited address. |
+| Campaign wizard, drafts, launch | Normal UGC campaign or grouped campaign (Invite Brands + Who pays what). |
+| Brand invitations | Email through Brevo (or Resend), invite page shows every host's video script, accept with your own video script, or decline. |
+| Brand campaign overview | Overview, Creators, Brands, Content tabs. |
+| Creator jobs | `/creator/jobs` lists launched campaigns the creator was picked for; accept or decline. |
+| Creator video upload | Upload after accepting, progress bar, "Waiting for review"; a new version is allowed after a brand asks for changes. Brands get a **Watch** link in Overview and Content. |
+
+Next, in order (section 17 of the design doc): brand review (Approve & Pay / Request changes, which
+already has a `TODO` in `VideoReviewList.tsx`), mock payment and the creator wallet, then download and share.
+
 ## What is in the repo
 
 | Folder | What |
 |---|---|
 | `apps/api` | Backend: Fastify, TypeScript, Zod. Deploys to Render. |
-| `apps/web` | Frontend: Next.js. Deploys to Vercel. (in progress) |
+| `apps/web` | Frontend: Next.js. Deploys to Vercel. |
 | `packages/ui` | `@gc/ui`, the app's UI components (a standalone copy, not linked to any other repo). |
 | `packages/db` | Prisma schema, migrations and seed. Postgres on Neon. |
 | `packages/shared` | Enums, validation schemas and money math used by both apps. |
@@ -46,6 +63,33 @@ pnpm test
 
 The API tests start their own Postgres on port 5434 and apply the migrations.
 
+Browser tests (Playwright, uses your installed Chrome):
+
+```bash
+pnpm --filter web build
+pnpm e2e
+```
+
+They start their own Postgres (5435), API (4100) and web app (3100). Emails land in `e2e/.outbox` and
+uploaded videos in `e2e/.uploads`, so no keys are needed.
+
+## How video upload works
+
+1. The creator picks a file. The browser checks type (MP4, MOV, WebM) and size (up to 500 MB).
+2. `POST /v1/creator/jobs/:jobId/videos` checks the job is accepted and open, makes a `VideoVersion`
+   in `PENDING`, and returns a signed upload link valid for one hour.
+3. The browser sends the file straight to that link (R2 in production), so the video never passes
+   through the API or Vercel.
+4. `POST /v1/creator/jobs/:jobId/videos/:versionId/complete` checks the file really landed in storage,
+   marks the version `UPLOADED`, creates a pending review for the organizer and each joined brand, and
+   moves the creator to `IN_PROGRESS`.
+5. Brands and the creator get signed playback links, made fresh on each page load.
+
+Storage lives in `apps/api/src/lib/storage.ts`. With the four `R2_*` settings it signs R2 links; without
+them, outside production, it keeps files on disk in `UPLOAD_DIR` and the API serves them through
+`/v1/storage/upload` and `/v1/storage/file` (`apps/api/src/routes/storage.ts`) with HMAC-signed links.
+In production without R2, the jobs page says uploads aren't switched on yet.
+
 ## Deploy
 
 Database on Neon, API on Render, web app on Vercel, all in Singapore. You create the accounts and paste
@@ -64,7 +108,8 @@ the secrets into each dashboard; nothing secret is stored in git.
 2. Fill in what it asks for:
    - `DATABASE_URL`, `DIRECT_URL`: from Neon.
    - `WEB_ORIGIN`, `WEB_URL`: the Vercel URL from step 3 (for now `https://example.com`, update after step 3).
-   - `RESEND_API_KEY`: leave empty until you have one. Without it, invite emails are written to the Render log.
+   - `BREVO_API_KEY` / `RESEND_API_KEY`, `EMAIL_FROM`: see step 5. Without a key, invite emails are written to the Render log.
+   - `R2_*`: see step 6. Without them, video uploads stay switched off.
 3. Deploy. Migrations run on start. Check `https://<your-api>.onrender.com/health` returns `{"status":"ok"}`.
 
 The free plan sleeps after 15 idle minutes, so the first request after a pause takes about a minute.
@@ -94,3 +139,28 @@ to that address, e.g. `Veel <you@gmail.com>`. Brevo is used before Resend when b
 With a domain, Resend works too: create a key at resend.com and set `RESEND_API_KEY` on Render. Until you
 verify a domain in Resend, its test sender `onboarding@resend.dev` only delivers to the email your Resend
 account uses; after verifying, set `EMAIL_FROM` to an address on that domain.
+
+If Brevo answers 401 "unrecognised IP address" (Render's IPs change), turn off IP blocking for API keys in
+Brevo under Security → Authorized IPs.
+
+### 6. Video uploads (Cloudflare R2)
+
+1. In Cloudflare, open **R2 Object Storage** and create a bucket, e.g. `grouped-campaign-videos`. Keep it
+   private (no public access).
+2. In the bucket's **Settings → CORS policy**, add (use your Vercel URL):
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://grouped-campaign.vercel.app"],
+       "AllowedMethods": ["PUT", "GET", "HEAD"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+3. **R2 → Manage API tokens → Create API token**, permission **Object Read & Write**, limited to that
+   bucket. Copy the **Access Key ID** and **Secret Access Key** (shown once).
+4. On Render set `R2_ACCOUNT_ID` (the Account ID on the R2 overview page), `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Render redeploys, and the Upload video button appears.
