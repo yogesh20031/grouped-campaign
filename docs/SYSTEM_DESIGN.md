@@ -375,6 +375,8 @@ Safety: approving, paying and accepting an invite run in a database transaction 
 - Upload: the creator asks the API for a signed upload URL for their own video, the browser uploads straight to R2 (XHR, so it shows progress), then calls "complete". Type (mp4, mov, webm) and size (500 MB, `MAX_VIDEO_BYTES` in `@gc/shared`) are checked before the link is handed out; on complete the API reads the real size from storage. Only then is the version visible to brands.
 - A creator can upload when the job is accepted (`ACTIVE` or `IN_PROGRESS`), the campaign is `SCHEDULED` or `ACTIVE`, and there is no video yet or the latest version has a change request. A started but unfinished upload is replaced by the next one.
 - Complete creates one `VideoReview` (`PENDING`) per reviewing brand: the organizer and every partner that accepted.
+- Before uploading, the browser compresses the video (mediabunny, WebCodecs): at most 720p, 30 fps, low-quality H.264/AAC MP4. Quality is not a goal; small files are. If the browser can't encode, or the result isn't smaller, the original is sent.
+- Brands watch in a player dialog on the Overview and Content tabs.
 - Download and playback use short-lived signed URLs, given only to the campaign's brands and that creator.
 - Local development and tests use a disk folder (`UPLOAD_DIR`) instead of R2, so no extra setup is needed. Production without the four `R2_*` settings switches uploads off and says so on the jobs page (Render's disk is wiped on deploy).
 

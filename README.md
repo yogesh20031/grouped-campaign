@@ -16,7 +16,7 @@ Live: web on Vercel (`https://grouped-campaign.vercel.app`), API on Render
 | Brand invitations | Email through Brevo (or Resend), invite page shows every host's video script, accept with your own video script, or decline. |
 | Brand campaign overview | Overview, Creators, Brands, Content tabs. |
 | Creator jobs | `/creator/jobs` lists launched campaigns the creator was picked for; accept or decline. |
-| Creator video upload | Upload after accepting, progress bar, "Waiting for review"; a new version is allowed after a brand asks for changes. Brands get a **Watch** link in Overview and Content. |
+| Creator video upload | Upload after accepting, progress bar, "Waiting for review"; a new version is allowed after a brand asks for changes. Videos are shrunk to 720p in the browser first. Brands open them in a player window from Overview and Content. |
 
 Next, in order (section 17 of the design doc): brand review (Approve & Pay / Request changes, which
 already has a `TODO` in `VideoReviewList.tsx`), mock payment and the creator wallet, then download and share.
@@ -75,7 +75,10 @@ uploaded videos in `e2e/.uploads`, so no keys are needed.
 
 ## How video upload works
 
-1. The creator picks a file. The browser checks type (MP4, MOV, WebM) and size (up to 500 MB).
+1. The creator picks a file (MP4, MOV, WebM). The browser shrinks it first with `mediabunny`
+   (`apps/web/src/app/(creator)/creator/jobs/_lib/compress-video.ts`): at most 720p, 30 fps, low-quality
+   H.264 and AAC, using the device's own video encoder. A browser that can't encode, or a result that isn't
+   smaller, sends the original. The file that goes up must be under 500 MB.
 2. `POST /v1/creator/jobs/:jobId/videos` checks the job is accepted and open, makes a `VideoVersion`
    in `PENDING`, and returns a signed upload link valid for one hour.
 3. The browser sends the file straight to that link (R2 in production), so the video never passes
