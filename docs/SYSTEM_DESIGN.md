@@ -136,8 +136,9 @@ Organizer            Invited brand          Creator
 
 **Review and money**
 
-- Each brand approves each video. A brand's charge for a video = its share × that creator's reward ÷ total fee. Leftover cents go to the organizer.
-- A brand can ask for changes at most 2 times per video (setting). A change request needs a message.
+- Each brand reviews each video like merope: **Approve**, then **Pay** as a separate step. A brand's charge for a video = its share × that creator's reward ÷ total fee (shares of the organizer and joined brands only). Leftover cents go to the organizer.
+- A brand can ask for changes at most 3 times per video (merope's limit). A change request needs a message.
+- **Reject** needs at least one reason ("Others" needs a note). Any brand can reject, but only while no brand has approved or paid that version. It rejects the video for every brand, and the creator's job ends as "Video rejected" with the reasons shown.
 - A new version resets every approval on that video. A brand that already paid is not charged again.
 - A creator is paid once per video, only when every brand approved the **same version** and every payment succeeded.
 - Creator wallet shows gross, platform fee and net. Fee rate by creator plan: Free 7.5%, Pro 2.5% (from the PDF).
@@ -214,7 +215,7 @@ Route names follow merope so copied components need few edits.
 | Route | Who | Screen | From merope |
 |---|---|---|---|
 | `/sign-up`, `/login` | all | Sign up (choose Brand or Creator), login | Layout and wording from atlas `auth/` |
-| `/invitation/[token]` | invited brand | Invite landing: who invited you, your share. Sign up or log in. | Wording from atlas `invitation/` |
+| `/invitation/[token]` | invited brand | Invite landing: who invited you, your share, accept with a script or decline. Signed out, the link goes straight to log in when the invited email already has an account, otherwise to sign up (email filled in); both come back here after. | Wording from atlas `invitation/` |
 | `/campaigns` | brand | Campaign list with status badges | merope campaign list |
 | `/onboarding/basics` | organizer | Campaign Basics, with the **new** "Make this a grouped campaign" switch at the top | `steps/basics/BasicsStepView` + `fields/*` |
 | `/onboarding/videoPreferences` | organizer | Video Preferences | `steps/videoPreferences/VideoPreferencesStepView` |
@@ -336,7 +337,7 @@ Base path `/v1`. JSON. Bearer token. Every route validates input with Zod.
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /auth/sign-up`, `POST /auth/login`, `GET /me` |
-| Invitations | `GET /invitations/:token` (public preview), `POST /invitations/:token/accept` (with brief), `POST /invitations/:token/decline` |
+| Invitations | `GET /invitations/:token` (public preview, with `hasAccount` for the invited email), `POST /invitations/:token/accept` (with brief), `POST /invitations/:token/decline` |
 | Wizard | `POST /campaigns` (draft), `PATCH /campaigns/:id/basics` (includes `isGrouped`), `/video-preferences`, `/creator-preferences`, `/brands`, `/rewards`, `POST /campaigns/:id/split-preview`, `POST /campaigns/:id/publish` |
 | Campaign reads | `GET /campaigns`, `GET /campaigns/:id` (shape depends on role), `GET /campaigns/:id/activity`, `GET /campaigns/:id/money`, `GET /campaigns/:id/next-action` |
 | Brands | `POST /campaigns/:id/brands/:brandId/ask-again`, `/replace`, `/cover`, `POST /campaigns/:id/cancel`, `PATCH /campaigns/:id/brands/me/brief` |
@@ -344,7 +345,7 @@ Base path `/v1`. JSON. Bearer token. Every route validates input with Zod.
 | Videos (creator) | `POST /creator/jobs/:jobId/videos` (signed upload link), `POST /creator/jobs/:jobId/videos/:versionId/complete` |
 | Videos (brand) | `GET /campaigns/:id/videos` (latest uploaded version, this brand's review, signed playback link) |
 | Local storage | `PUT /storage/upload`, `GET /storage/file`: HMAC-signed stand-in for R2, only registered when R2 isn't set up and not in production |
-| Review | `POST /videos/:id/approve` (approve and pay), `POST /videos/:id/request-changes` |
+| Review | `GET /videos/:id/review` (the brand's view: status, its amount, what it can do, every brand's status, revision history, rejection), `POST /videos/:id/approve`, `/pay`, `/revision` (message), `/reject` (reasons, other reason) |
 | Payments | `GET /payments/:id`, `POST /payments/:id/retry` |
 | Sharing | `POST /videos/:id/share`, `GET /campaigns/:id/posts` |
 | Plans | `GET /plans`, `POST /plans/purchase` (mock) |
@@ -457,8 +458,8 @@ What I need from you to deploy: a GitHub repo for this folder, and accounts on N
 | 3 | Campaign wizard | Merope's five UGC steps, save as draft, publish. Then the "Make this a grouped campaign" switch with Invite Brands and Who pays what. A normal campaign can be published and run by itself. | Done |
 | 4 | Brand invitation | Email with link, sign up through the link, accept or decline, ask again, replace, cover. | Email, sign-up, accept, decline done. Ask again, replace, cover not yet. |
 | 5 | Creator flow | Jobs, accept, upload, new versions. Videos show on the brand side. | Done. Live uploads wait for the R2 keys. |
-| 6 | Review and mock payment | Approve & Pay, Request Changes, approvals reset, once-only payout, wallet. | Next. `VideoReview` rows already exist per brand; the creator side already shows change requests. |
-| 7 | Download, share, plan gate | Download for all brands, share for organizer, Upgrade Plan for invited brands. | Not started |
+| 6 | Review and mock payment | Approve & Pay, Request Changes, approvals reset, once-only payout, wallet. | Done: review page, Approve then Pay, Ask for Revision, Reject, once-only payout into the wallet. Wallet page not yet. |
+| 7 | Download, share, plan gate | Download for all brands, share for organizer, Upgrade Plan for invited brands. | Download done (after paying). Share and plan gate not started. |
 | 8 | Overview extras | Brands tab, activity, money summary, next action. | Brands tab done |
 | 9 | Deploy | Live on Neon, Render and Vercel, with a README and `PAYMENT_FLOW.md`. | Live; `PAYMENT_FLOW.md` not yet |
 
@@ -498,7 +499,7 @@ What I need from you to deploy: a GitHub repo for this folder, and accounts on N
 | 1 | Folder and repo name `grouped-campaign` | Your GitHub repo | |
 | 2 | Backend is Fastify in `apps/api`, not Next.js API routes | You named Render for the backend; matches the backend prompt | |
 | 3 | Mock payment marks paid at once and credits the creator wallet | You said payment comes later; the demo still shows money reaching the creator | |
-| 4 | No "Reject" on a video in v1. Only Approve and Request Changes | In a group, one brand rejecting a video the others approved has no clear rule yet. The prototype and backend prompt also leave it out | Merope has Reject, so tell me if it must be there |
+| 4 | Reject is in, as in merope: any brand can reject, only before any brand approved or paid, and it rejects for every brand | Decided with you: one rule that never needs a refund | |
 | 5 | A brand that signs up directly gets the Starter plan for free | The organizer must be "subscribed" and there is no billing yet | |
 | 6 | Fee change after publishing is left for later | It is the most complex rule and not in your requirements list | It is in the prototype, so tell me if you need it in v1 |
 | 7 | "Nearby on Veel" list and one-brand-per-category left for later | Your requirement is invitation by email link | |

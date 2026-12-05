@@ -18,8 +18,11 @@ Live: web on Vercel (`https://grouped-campaign.vercel.app`), API on Render
 | Creator jobs | `/creator/jobs` lists launched campaigns the creator was picked for; accept or decline. |
 | Creator video upload | Upload after accepting, progress bar, "Waiting for review"; a new version is allowed after a brand asks for changes. Videos are shrunk to 720p in the browser first. Brands open them in a player window from Overview and Content. |
 
-Next, in order (section 17 of the design doc): brand review (Approve & Pay / Request changes, which
-already has a `TODO` in `VideoReviewList.tsx`), mock payment and the creator wallet, then download and share.
+| Brand video review | `/campaigns/review/:videoId`, built like merope's review screen: Ask for Revision, Reject, Approve, then Pay (mock), then Download. Revision history, brand approvals, video specs. |
+| Creator payout | When every brand has paid for the same version, the creator is paid into their wallet (reward minus the plan fee). |
+
+Next, in order (section 17 of the design doc): the creator wallet page, share to socials and the plan
+gate for invited brands, then the brand "ask again / replace / cover" actions.
 
 ## What is in the repo
 
@@ -72,6 +75,23 @@ pnpm e2e
 
 They start their own Postgres (5435), API (4100) and web app (3100). Emails land in `e2e/.outbox` and
 uploaded videos in `e2e/.uploads`, so no keys are needed.
+
+## How video review works
+
+Each brand that is part of the campaign (the organizer and every partner that joined) reviews each video
+on its own, on the review page.
+
+- **Approve**, then **Pay** its share (share × reward ÷ total fee; payments are mocked and succeed at
+  once). After paying, the brand can **Download**.
+- **Ask for Revision** with a message, up to 3 times per brand. The creator sees the note and uploads a
+  new version, which resets every approval. A brand that already paid for an earlier version isn't charged
+  again: approving the new version counts as paid.
+- **Reject** with one or more reasons ("Others" needs a note). Only while no brand has approved or paid
+  the version. It ends the video for every brand and the creator's job shows "Video rejected".
+- When every brand has paid for the same version, the creator gets one payout into their wallet.
+
+Rules and state live in `apps/api/src/services/video-review.ts`; the routes are in
+`apps/api/src/routes/reviews.ts`; the page is `apps/web/src/app/(brand)/campaigns/review/[videoId]/`.
 
 ## How video upload works
 
