@@ -138,7 +138,7 @@ Organizer            Invited brand          Creator
 
 - Each brand reviews each video like merope: **Approve**, then **Pay** as a separate step. A brand's charge for a video = its share × that creator's reward ÷ total fee (shares of the organizer and joined brands only). Leftover cents go to the organizer.
 - A brand can ask for changes at most 3 times per video (merope's limit). A change request needs a message.
-- **Reject** needs at least one reason ("Others" needs a note). Any brand can reject, but only while no brand has approved or paid that version. It rejects the video for every brand, and the creator's job ends as "Video rejected" with the reasons shown.
+- **Reject** needs at least one reason ("Others" needs a note). Any brand can reject, but only while no brand has approved or paid that version. It rejects that version for every brand, and the creator's job shows "Video rejected" with the reasons. The creator can then upload a new version, which every brand reviews from scratch; the rejection stays in the revision history.
 - A new version resets every approval on that video. A brand that already paid is not charged again.
 - A creator is paid once per video, only when every brand approved the **same version** and every payment succeeded.
 - Creator wallet shows gross, platform fee and net. Fee rate by creator plan: Free 7.5%, Pro 2.5% (from the PDF).

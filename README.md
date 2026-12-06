@@ -103,7 +103,9 @@ on its own, on the review page.
   new version, which resets every approval. A brand that already paid for an earlier version isn't charged
   again: approving the new version counts as paid.
 - **Reject** with one or more reasons ("Others" needs a note). Only while no brand has approved or paid
-  the version. It ends the video for every brand and the creator's job shows "Video rejected".
+  the version. It rejects that version for every brand; the creator's job shows "Video rejected" with the
+  reasons, and the creator can upload a new version, which every brand reviews from scratch. Earlier
+  rejections stay in the revision history but don't count toward the three revision requests.
 - When every brand has paid for the same version, the creator gets one payout into their wallet.
 
 Rules and state live in `apps/api/src/services/video-review.ts`; the routes are in
