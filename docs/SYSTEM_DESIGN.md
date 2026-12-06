@@ -146,7 +146,7 @@ Organizer            Invited brand          Creator
 **After approval**
 
 - Every brand in the campaign can download.
-- Only the organizer can share to socials. An invited brand needs a paid plan.
+- After paying for a video, the organizer can share it to socials. An invited brand sees the Share button too, but on the Free plan it opens "Feature Locked" with Upgrade Plan; after buying a plan it can share.
 
 ## 6. Roles and access
 
@@ -225,8 +225,9 @@ Route names follow merope so copied components need few edits.
 | `/onboarding/preview` | organizer | Campaign Preview. **Grouped only:** an "Invited brands" card. "Save as Draft", "Publish Campaign" | `preview/components/*` |
 | launch dialog | organizer | "Payment & Campaign Launch": campaign name, start date, content due by | `CampaignLaunchDialog`, `CampaignLaunchSection` |
 | `/overview/[campaignId]` | brands | Tabs: Overview, **Brands (new, grouped only)**, Creators, Content | `pages/campaign/components/overview`, `CreatorTabV2`, `ContentTabV2` |
-| `/review/[videoId]` | brands | Video review: player, status, Approve & Pay, Request Changes, Download, Share | `packages/components/CampaignVideoReview`, `RevisionDialog` |
-| share modal | organizer | "Publish to socials": Instagram, TikTok, YouTube, Facebook | merope video share modal |
+| `/campaigns/review/[videoId]` | brands | Video review: player, status, Approve, Pay, Ask for Revision, Reject, then Download and Share after paying. Invited brands on Free see Share locked with Upgrade Plan. | `packages/components/CampaignVideoReview`, `RevisionDialog`, `VideoShareModal` |
+| share modal | organizer, invited brands with a plan | "Share to socials": Instagram, TikTok, YouTube, Facebook, with one demo account per platform named after the brand (posting is mocked) | merope `VideoShareModal` on `@gc/ui` `VideoShare` |
+| `/plans` | brands | Starter and Pro with a mock Buy that switches the plan on, then returns to `?next=` | merope plans |
 | locked card | invited brand | "Upgrade your plan to access this feature." / "Upgrade Plan" | `LockedSectionOverlay` |
 | `/plans` | invited brand | Starter and Pro plans, mock purchase | wording from atlas `plans/` |
 | `/creator/jobs` | creator | Jobs list | new (merope has no creator web UI) |
@@ -347,7 +348,8 @@ Base path `/v1`. JSON. Bearer token. Every route validates input with Zod.
 | Local storage | `PUT /storage/upload`, `GET /storage/file`: HMAC-signed stand-in for R2, only registered when R2 isn't set up and not in production |
 | Review | `GET /videos/:id/review` (the brand's view: status, its amount, what it can do, every brand's status, revision history, rejection), `POST /videos/:id/approve`, `/pay`, `/revision` (message), `/reject` (reasons, other reason) |
 | Payments | `GET /payments/:id`, `POST /payments/:id/retry` |
-| Sharing | `POST /videos/:id/share`, `GET /campaigns/:id/posts` |
+| Sharing | `POST /videos/:id/share` (posts per platform, stored as posted), the brand's posts come back in `GET /videos/:id/review` |
+| Plans | `POST /business/plan` (mock purchase of STARTER or PRO) |
 | Plans | `GET /plans`, `POST /plans/purchase` (mock) |
 | Wallet | `GET /creator/wallet` |
 | Helpers | `POST /ai/description`, `/ai/script`, `/ai/caption` (template text), `GET /health` |
@@ -459,7 +461,7 @@ What I need from you to deploy: a GitHub repo for this folder, and accounts on N
 | 4 | Brand invitation | Email with link, sign up through the link, accept or decline, ask again, replace, cover. | Email, sign-up, accept, decline done. Ask again, replace, cover not yet. |
 | 5 | Creator flow | Jobs, accept, upload, new versions. Videos show on the brand side. | Done. Live uploads wait for the R2 keys. |
 | 6 | Review and mock payment | Approve & Pay, Request Changes, approvals reset, once-only payout, wallet. | Done: review page, Approve then Pay, Ask for Revision, Reject, once-only payout into the wallet. Wallet page not yet. |
-| 7 | Download, share, plan gate | Download for all brands, share for organizer, Upgrade Plan for invited brands. | Download done (after paying). Share and plan gate not started. |
+| 7 | Download, share, plan gate | Download for all brands, share for organizer, Upgrade Plan for invited brands. | Done: Download and Share after paying, locked Share and mock plan purchase for invited brands on Free. |
 | 8 | Overview extras | Brands tab, activity, money summary, next action. | Brands tab done |
 | 9 | Deploy | Live on Neon, Render and Vercel, with a README and `PAYMENT_FLOW.md`. | Live; `PAYMENT_FLOW.md` not yet |
 

@@ -20,9 +20,10 @@ Live: web on Vercel (`https://grouped-campaign.vercel.app`), API on Render
 
 | Brand video review | `/campaigns/review/:videoId`, built like merope's review screen: Ask for Revision, Reject, Approve, then Pay (mock), then Download. Revision history, brand approvals, video specs. |
 | Creator payout | When every brand has paid for the same version, the creator is paid into their wallet (reward minus the plan fee). |
+| Share and plans | After paying, the organizer shares to Instagram, TikTok, YouTube or Facebook (mocked). Invited brands on Free see Share locked with Upgrade Plan; `/plans` buys Starter or Pro (mocked) and returns to the video. |
 
-Next, in order (section 17 of the design doc): the creator wallet page, share to socials and the plan
-gate for invited brands, then the brand "ask again / replace / cover" actions.
+Next, in order (section 17 of the design doc): the creator wallet page, then the brand "ask again /
+replace / cover" actions.
 
 ## What is in the repo
 
