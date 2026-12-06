@@ -135,7 +135,7 @@ export async function campaignRoutes(
     return {
       videos: await Promise.all(
         videos.map(async (video) => {
-          const state = reviewState(video, membership.id);
+          const state = reviewState(video, membership);
           const latest = state.latest;
           const { creator } = video.campaignCreator;
           return {

@@ -234,4 +234,31 @@ describe("brand video review", () => {
     expect((await review(bella)).body.video.canReject).toBe(false);
     expect((await act(bella, "reject", { reasons: ["OFF_BRIEF"] })).status).toBe(409);
   });
+
+  it("lets the organizer share after paying, and an invited brand only with a paid plan", async () => {
+    const post = { posts: [{ platform: "INSTAGRAM", shareType: "REEL", caption: "Saturday!" }] };
+    expect((await act(organizer, "share", post)).status).toBe(409);
+
+    await act(organizer, "approve");
+    const paid = await act(organizer, "pay");
+    expect(paid.body.video).toMatchObject({ canShare: true, shareLocked: false, shares: [] });
+    expect((await act(organizer, "share", { posts: [] })).status).toBe(400);
+    const shared = await act(organizer, "share", post);
+    expect(shared.body.video.shares).toMatchObject([{ platform: "INSTAGRAM", shareType: "REEL" }]);
+
+    await act(bella, "approve");
+    const bellaPaid = await act(bella, "pay");
+    expect(bellaPaid.body.video).toMatchObject({ canShare: false, shareLocked: true, shares: [] });
+    expect((await act(bella, "share", post)).status).toBe(403);
+
+    expect((await call(app, "POST", "/business/plan", bella, { planType: "FREE" })).status).toBe(
+      400,
+    );
+    expect((await call(app, "POST", "/business/plan", bella, { planType: "STARTER" })).status).toBe(
+      200,
+    );
+    expect((await review(bella)).body.video).toMatchObject({ canShare: true, shareLocked: false });
+    expect((await act(bella, "share", post)).status).toBe(200);
+    expect(await prisma.sharePost.count()).toBe(2);
+  });
 });

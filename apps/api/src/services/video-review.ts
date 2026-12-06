@@ -10,6 +10,7 @@ import {
   VideoReviewAction,
 } from "@gc/db";
 import {
+  canSharePlan,
   creatorPayout,
   MAX_REVISION_REQUESTS,
   rejectionReasonLabel,
@@ -30,6 +31,7 @@ export const reviewVideoInclude = {
   reviews: { include: { videoVersion: true }, orderBy: { updatedAt: "asc" } },
   payments: true,
   payout: true,
+  sharePosts: { orderBy: { createdAt: "asc" } },
 } as const;
 
 export type ReviewVideo = Prisma.CampaignVideoGetPayload<{ include: typeof reviewVideoInclude }>;
@@ -49,6 +51,16 @@ export const isReviewingBrand = (brand: BrandLike) =>
 export const brandNameOf = (brand: Pick<BrandLike, "business" | "invitedName">) =>
   brand.business?.name ?? brand.invitedName ?? "A brand on Veel";
 
+// The organizer shares the campaign's videos; an invited brand can only once it has a paid plan.
+type ReviewingBrand = {
+  id: string;
+  role: CampaignBrandRole;
+  business: { planType: string } | null;
+};
+
+const mayShare = (brand: ReviewingBrand) =>
+  brand.role === CampaignBrandRole.ORGANIZER || canSharePlan(brand.business?.planType ?? "FREE");
+
 const STATUS_OF_ACTION: Record<VideoReviewAction, VideoReviewStatus> = {
   PENDING: "PENDING",
   ACCEPTED: "APPROVED",
@@ -57,7 +69,8 @@ const STATUS_OF_ACTION: Record<VideoReviewAction, VideoReviewStatus> = {
   REJECTED: "REJECTED",
 };
 
-export function reviewState(video: ReviewVideo, brandId: string) {
+export function reviewState(video: ReviewVideo, brand: ReviewingBrand) {
+  const brandId = brand.id;
   const latest = video.versions.at(-1) ?? null;
   const current = latest
     ? video.reviews.filter((review) => review.videoVersionId === latest.id)
@@ -103,6 +116,8 @@ export function reviewState(video: ReviewVideo, brandId: string) {
     revisionLimitReached: revisionCount >= MAX_REVISION_REQUESTS,
     canReject: inReview && !anyApproval,
     canDownload: hasPaid && !rejectedReview,
+    canShare: hasPaid && !rejectedReview && mayShare(brand),
+    shareLocked: hasPaid && !rejectedReview && !mayShare(brand),
   };
 }
 
@@ -146,7 +161,7 @@ export async function toVideoReview(
   membership: Brand,
   storage: VideoStorage | null,
 ): Promise<VideoReview> {
-  const state = reviewState(video, membership.id);
+  const state = reviewState(video, membership);
   const latest = state.latest;
   if (!latest) throw notFound("Video not found.");
   const { creator } = video.campaignCreator;
@@ -199,6 +214,16 @@ export async function toVideoReview(
     canRequestRevision: state.canRequestRevision,
     revisionLimitReached: state.revisionLimitReached,
     canReject: state.canReject,
+    canShare: state.canShare,
+    shareLocked: state.shareLocked,
+    shares: video.sharePosts
+      .filter((post) => post.businessId === membership.businessId)
+      .map((post) => ({
+        id: post.id,
+        platform: post.platform,
+        shareType: post.shareType,
+        postedAt: post.createdAt.toISOString(),
+      })),
     creatorPaid: video.payout !== null,
     brandReviews: video.campaign.brands.filter(isReviewingBrand).map((brand) => ({
       brandName: brandNameOf(brand),

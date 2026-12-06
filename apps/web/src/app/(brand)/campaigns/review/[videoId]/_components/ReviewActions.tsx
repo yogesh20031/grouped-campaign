@@ -8,10 +8,14 @@ import type { VideoReview } from "@gc/shared";
 import { Button } from "@gc/ui";
 
 import { approveVideoAction, payVideoAction } from "../actions";
+import { LockedShareButton } from "./LockedShareButton";
 import { RejectionDialog } from "./RejectionDialog";
 import { RevisionDialog } from "./RevisionDialog";
+import { ShareVideoButton } from "./ShareVideoButton";
 
-export function ReviewActions({ video }: { video: VideoReview }) {
+type ReviewActionsProps = { video: VideoReview; brandName: string };
+
+export function ReviewActions({ video, brandName }: ReviewActionsProps) {
   const [isPending, startTransition] = useTransition();
   const [busy, setBusy] = useState<"approve" | "pay" | null>(null);
   const [message, setMessage] = useState("");
@@ -69,6 +73,8 @@ export function ReviewActions({ video }: { video: VideoReview }) {
             Download
           </a>
         )}
+        {video.canShare && <ShareVideoButton videoId={video.id} brandName={brandName} />}
+        {video.shareLocked && <LockedShareButton videoId={video.id} />}
       </div>
       {message && (
         <p className="text-destructive text-sm sm:text-right" role="alert">

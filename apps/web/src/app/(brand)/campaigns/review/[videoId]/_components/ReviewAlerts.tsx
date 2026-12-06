@@ -1,7 +1,10 @@
-import { CircleAlert, RefreshCw, XCircle } from "lucide-react";
+import dayjs from "dayjs";
+import { CircleAlert, RefreshCw, Share2, XCircle } from "lucide-react";
 
 import type { VideoReview } from "@gc/shared";
 import { Alert, AlertDescription, AlertTitle } from "@gc/ui";
+
+import { PLATFORM_LABELS } from "../_lib/share-posts";
 
 export function ReviewAlerts({ video }: { video: VideoReview }) {
   return (
@@ -23,6 +26,23 @@ export function ReviewAlerts({ video }: { video: VideoReview }) {
           <AlertDescription>
             A revision has been requested for this video. Please wait for the creator to submit an
             updated version.
+          </AlertDescription>
+        </Alert>
+      )}
+      {video.shares.length > 0 && (
+        <Alert variant="success" data-testid="video-shares">
+          <Share2 aria-hidden />
+          <AlertTitle>Shared to socials</AlertTitle>
+          <AlertDescription>
+            <ul>
+              {video.shares.map((share) => (
+                <li key={share.id}>
+                  {PLATFORM_LABELS[share.platform] ?? share.platform}
+                  {share.shareType && ` · ${share.shareType}`} ·{" "}
+                  {dayjs(share.postedAt).format("MMM DD, YYYY h:mm A")}
+                </li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       )}

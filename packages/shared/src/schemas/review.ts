@@ -92,6 +92,12 @@ export const videoReviewSchema = z.object({
   canRequestRevision: z.boolean(),
   revisionLimitReached: z.boolean(),
   canReject: z.boolean(),
+  // After paying, the organizer can share; an invited brand needs a paid plan, so it sees the share locked.
+  canShare: z.boolean(),
+  shareLocked: z.boolean(),
+  shares: z.array(
+    z.object({ id: z.string(), platform: z.string(), shareType: z.string(), postedAt: z.string() }),
+  ),
   creatorPaid: z.boolean(),
   brandReviews: z.array(
     z.object({ brandName: z.string(), isYou: z.boolean(), status: z.enum(VIDEO_REVIEW_STATUSES) }),
@@ -110,3 +116,22 @@ export const videoReviewSchema = z.object({
 });
 export type VideoReview = z.infer<typeof videoReviewSchema>;
 export const videoReviewResponseSchema = z.object({ video: videoReviewSchema });
+
+export const SHARE_PLATFORMS = ["INSTAGRAM", "TIKTOK", "YOUTUBE", "FACEBOOK"] as const;
+export type SharePlatform = (typeof SHARE_PLATFORMS)[number];
+
+// Posting is mocked: each post is stored as posted at once.
+export const shareVideoSchema = z.object({
+  posts: z
+    .array(
+      z.object({
+        platform: z.enum(SHARE_PLATFORMS),
+        shareType: z.string().trim().max(40).default(""),
+        title: z.string().trim().max(200).default(""),
+        caption: z.string().trim().max(2_200).default(""),
+      }),
+    )
+    .min(1, "Pick at least one platform")
+    .max(SHARE_PLATFORMS.length),
+});
+export type ShareVideoInput = z.input<typeof shareVideoSchema>;

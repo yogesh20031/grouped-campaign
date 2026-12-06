@@ -259,6 +259,27 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
     "Every brand has paid, so the creator has been paid.",
   );
 
+  // The organizer shares the paid video to socials (posting is mocked).
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const shareDialog = page.getByRole("dialog");
+  await shareDialog.getByRole("button", { name: "Select brewlab", exact: true }).first().click();
+  await shareDialog.getByTestId("video-share-submit").click();
+  await expect(page.getByTestId("video-shares")).toContainText("Instagram");
+
+  // Bloom joined on the Free plan, so Share asks it to buy a plan first.
+  await logOut(page);
+  await logIn(page, bloomEmail);
+  await page.waitForURL(/\/campaigns$/);
+  await page.goto(reviewUrl);
+  await page.getByTestId("share-video-locked").click();
+  await expect(page.getByRole("dialog")).toContainText("Upgrade your plan to access this feature.");
+  await page.getByTestId("upgrade-plan").click();
+  await page.waitForURL(/\/plans\?next=/);
+  await page.getByTestId("buy-plan-STARTER").click();
+  await page.waitForURL(reviewUrl);
+  await expect(page.getByTestId("share-video-locked")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+
   await logOut(page);
   await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");

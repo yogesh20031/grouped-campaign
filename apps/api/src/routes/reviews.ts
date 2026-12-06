@@ -1,11 +1,17 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { CampaignCreatorStatus, PaymentStatus, prisma, VideoReviewAction } from "@gc/db";
-import { rejectVideoSchema, requestRevisionSchema } from "@gc/shared";
+import {
+  CampaignCreatorStatus,
+  PaymentStatus,
+  prisma,
+  SharePostStatus,
+  VideoReviewAction,
+} from "@gc/db";
+import { rejectVideoSchema, requestRevisionSchema, shareVideoSchema } from "@gc/shared";
 import type { VideoReview } from "@gc/shared";
 
-import { conflict } from "../lib/errors";
+import { conflict, forbidden } from "../lib/errors";
 import { requireBusiness } from "../lib/session";
 import type { VideoStorage } from "../lib/storage";
 import {
@@ -56,7 +62,7 @@ export async function reviewRoutes(
     const { videoId } = videoParams.parse(request.params);
     const { user, business } = await requireBusiness(request);
     const { video, membership } = await loadVideoForBrand(videoId, business.id);
-    return { user, business, video, membership, state: reviewState(video, membership.id) };
+    return { user, business, video, membership, state: reviewState(video, membership) };
   };
 
   const respond = async (videoId: string, businessId: string) => {
@@ -178,6 +184,37 @@ export async function reviewRoutes(
           actorUserId: user.id,
           type: "VIDEO_REJECTED",
           message: `${brandNameOf(membership)} rejected version ${state.latest?.version}.`,
+        },
+      });
+    });
+    return respond(video.id, business.id);
+  });
+
+  // Posting is mocked: the posts are stored as posted. The plan is checked here too, not only in the UI.
+  app.post("/videos/:videoId/share", async (request) => {
+    const { posts } = shareVideoSchema.parse(request.body ?? {});
+    const { user, business, video, membership, state } = await context(request);
+    if (state.shareLocked) throw forbidden("Buy a plan to share videos to socials.");
+    if (!state.canShare) throw conflict("Pay for the video before sharing it.");
+
+    await prisma.$transaction(async (tx) => {
+      await tx.sharePost.createMany({
+        data: posts.map((post) => ({
+          videoId: video.id,
+          businessId: business.id,
+          platform: post.platform,
+          shareType: post.shareType,
+          title: post.title,
+          caption: post.caption,
+          status: SharePostStatus.POSTED,
+        })),
+      });
+      await tx.activityLog.create({
+        data: {
+          campaignId: video.campaignId,
+          actorUserId: user.id,
+          type: "VIDEO_SHARED",
+          message: `${brandNameOf(membership)} shared a video to ${posts.map((post) => post.platform).join(", ")}.`,
         },
       });
     });

@@ -22,7 +22,7 @@ type ReviewPageProps = { params: Promise<{ videoId: string }> };
 
 // Merope's campaign video review screen: player and decisions on the left, details on the right.
 export default async function VideoReviewPage({ params }: ReviewPageProps) {
-  await requireBrand();
+  const { business } = await requireBrand();
   const { videoId } = await params;
   const result = await apiFetch(`/videos/${videoId}/review`, { schema: videoReviewResponseSchema });
   if (!result.ok) {
@@ -74,7 +74,7 @@ export default async function VideoReviewPage({ params }: ReviewPageProps) {
           />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <CreatorRow name={video.creatorName} avatarUrl={video.creatorAvatarUrl} />
-            <ReviewActions video={video} />
+            <ReviewActions video={video} brandName={business.name} />
           </div>
           <ReviewAlerts video={video} />
           <section className="mt-6 space-y-2">

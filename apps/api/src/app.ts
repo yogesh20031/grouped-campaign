@@ -15,6 +15,7 @@ import { campaignRoutes } from "./routes/campaigns";
 import { creatorRoutes } from "./routes/creators";
 import { invitationRoutes } from "./routes/invitations";
 import { jobRoutes } from "./routes/jobs";
+import { planRoutes } from "./routes/plans";
 import { reviewRoutes } from "./routes/reviews";
 import { localStorageRoutes } from "./routes/storage";
 
@@ -60,6 +61,7 @@ export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   await app.register(creatorRoutes, { prefix: "/v1" });
   await app.register(jobRoutes, { prefix: "/v1", storage });
   await app.register(reviewRoutes, { prefix: "/v1", storage });
+  await app.register(planRoutes, { prefix: "/v1" });
   if (local) await app.register(localStorageRoutes, { prefix: "/v1", local });
 
   return app;

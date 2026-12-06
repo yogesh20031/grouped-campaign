@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { rejectVideoSchema, requestRevisionSchema, videoReviewResponseSchema } from "@gc/shared";
-import type { RejectVideoInput } from "@gc/shared";
+import {
+  rejectVideoSchema,
+  requestRevisionSchema,
+  shareVideoSchema,
+  videoReviewResponseSchema,
+} from "@gc/shared";
+import type { RejectVideoInput, ShareVideoInput } from "@gc/shared";
 
 import { apiFetch } from "@/lib/api";
 import { requireBrand } from "@/lib/session";
@@ -62,4 +67,14 @@ export async function rejectVideoAction(videoId: string, rejection: RejectVideoI
     return { ok: false as const, message: input.error.issues[0]?.message ?? "Pick a reason." };
   }
   return sendReview(id.data, "reject", input.data);
+}
+
+export async function shareVideoAction(videoId: string, share: ShareVideoInput) {
+  await requireBrand();
+  const id = videoIdOf(videoId);
+  if (!id.success) return NOT_FOUND;
+  const input = shareVideoSchema.safeParse(share);
+  if (!input.success)
+    return { ok: false, message: input.error.issues[0]?.message ?? "Check the post." };
+  return sendReview(id.data, "share", input.data);
 }
