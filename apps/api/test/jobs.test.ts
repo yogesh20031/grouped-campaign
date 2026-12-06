@@ -8,6 +8,7 @@ import {
   createFilledDraft,
   createTestApp,
   creatorSignUp,
+  invitationTokenFor,
   signUp,
   validPublish,
 } from "./helpers";
@@ -107,6 +108,60 @@ describe("creator jobs", () => {
     const [job] = await jobsOf(maya.token);
     const { status } = await call(app, "POST", `/creator/jobs/${job.id}/maybe`, maya.token);
     expect(status).toBe(400);
+  });
+});
+
+describe("grouped campaign jobs", () => {
+  const BELLA = { name: "Bella's Bakery", email: "bella@bakery.test" };
+  const FLORA = { name: "Flora Flowers", email: "flora@flowers.test" };
+
+  const joinAs = async (brand: { name: string; email: string }) => {
+    const invite = invitationTokenFor(brand.email);
+    const token = (
+      await signUp(
+        app,
+        brandSignUp({ email: brand.email, businessName: brand.name, invitationToken: invite }),
+      )
+    ).token;
+    return { invite, token };
+  };
+
+  beforeEach(async () => {
+    const draft = await createFilledDraft(app, organizer, {
+      creatorIds: [maya.id],
+      invitedBrands: [BELLA, FLORA],
+    });
+    campaignId = draft.id;
+    await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
+  });
+
+  it("stays hidden from the creator until every invited brand has answered", async () => {
+    expect(await jobsOf(maya.token)).toEqual([]);
+    const jobId = (await prisma.campaignCreator.findFirstOrThrow({ where: { campaignId } })).id;
+    expect((await call(app, "POST", `/creator/jobs/${jobId}/accept`, maya.token)).status).toBe(404);
+
+    const bella = await joinAs(BELLA);
+    await call(app, "POST", `/invitations/${bella.invite}/accept`, bella.token, { brief: "Buns." });
+    expect(await jobsOf(maya.token)).toEqual([]);
+
+    const flora = await joinAs(FLORA);
+    await call(app, "POST", `/invitations/${flora.invite}/accept`, flora.token, {
+      brief: "Peonies.",
+    });
+    const jobs = await jobsOf(maya.token);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].brandNames).toEqual(["Brew Lab", BELLA.name, FLORA.name]);
+  });
+
+  it("shows the job once the rest have answered, even if one brand declined", async () => {
+    const bella = await joinAs(BELLA);
+    await call(app, "POST", `/invitations/${bella.invite}/accept`, bella.token, { brief: "Buns." });
+    const flora = await joinAs(FLORA);
+    await call(app, "POST", `/invitations/${flora.invite}/decline`, flora.token);
+
+    const jobs = await jobsOf(maya.token);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].brandNames).toEqual(["Brew Lab", BELLA.name]);
   });
 });
 

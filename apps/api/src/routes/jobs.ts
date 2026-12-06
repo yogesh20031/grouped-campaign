@@ -5,12 +5,14 @@ import { z } from "zod";
 
 import {
   CampaignBrandRole,
+  CampaignBrandStatus,
   CampaignCreatorStatus,
   CampaignStatus,
   prisma,
   UploadStatus,
   VideoReviewAction,
 } from "@gc/db";
+import type { Prisma } from "@gc/db";
 import {
   creatorJobAnswerSchema,
   rejectionReasonLabel,
@@ -54,17 +56,30 @@ const jobInclude = {
   },
 } as const;
 
+// Drafts stay private to the brand until it launches the campaign. A grouped campaign also waits
+// until every invited brand has answered, so the creator never films for a group that isn't settled.
+const visibleCampaign = {
+  status: { not: CampaignStatus.DRAFT },
+  OR: [
+    { isGrouped: false },
+    {
+      brands: {
+        none: { role: CampaignBrandRole.PARTNER, status: CampaignBrandStatus.INVITED },
+      },
+    },
+  ],
+} satisfies Prisma.CampaignWhereInput;
+
 const findJobs = (creatorUserId: string) =>
   prisma.campaignCreator.findMany({
-    // Drafts stay private to the brand until it launches the campaign.
-    where: { creatorUserId, campaign: { status: { not: CampaignStatus.DRAFT } } },
+    where: { creatorUserId, campaign: visibleCampaign },
     include: jobInclude,
     orderBy: { createdAt: "desc" },
   });
 
 const findJob = (jobId: string, creatorUserId: string) =>
   prisma.campaignCreator.findFirst({
-    where: { id: jobId, creatorUserId, campaign: { status: { not: CampaignStatus.DRAFT } } },
+    where: { id: jobId, creatorUserId, campaign: visibleCampaign },
     include: jobInclude,
   });
 
