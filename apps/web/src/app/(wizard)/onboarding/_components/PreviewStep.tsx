@@ -2,7 +2,13 @@ import dayjs from "dayjs";
 
 import { Alert, AlertDescription, AlertTitle } from "@gc/ui";
 
-import { CampaignBrandRole, formatCents, PROMOTION_TYPES, RewardPaymentType, WIZARD_STEP_LABELS } from "@gc/shared";
+import {
+  CampaignBrandRole,
+  formatCents,
+  PROMOTION_TYPES,
+  RewardPaymentType,
+  WIZARD_STEP_LABELS,
+} from "@gc/shared";
 import type { CampaignDetail, WizardStep } from "@gc/shared";
 
 import { formatVideoQuality, sanitizeEnum } from "@/helpers";
@@ -25,7 +31,8 @@ import { WizardStepFrame } from "./WizardStepFrame";
 export function PreviewStep({ campaign }: { campaign: CampaignDetail }) {
   const { basics, videoPreferences, creators, rewards, missingFields } = campaign;
   const invitedBrands = activeInvitedBrands(campaign);
-  const missingIn = (step: WizardStep) => missingFields.filter((field) => field.step === step).length;
+  const missingIn = (step: WizardStep) =>
+    missingFields.filter((field) => field.step === step).length;
   const section = (step: WizardStep) => ({
     title: WIZARD_STEP_LABELS[step],
     editHref: stepHref(campaign.id, step),
@@ -37,7 +44,9 @@ export function PreviewStep({ campaign }: { campaign: CampaignDetail }) {
     <WizardStepFrame
       campaign={campaign}
       step="preview"
-      primaryAction={<LaunchCampaignDialog campaignId={campaign.id} canLaunch={missingFields.length === 0} />}
+      primaryAction={
+        <LaunchCampaignDialog campaignId={campaign.id} canLaunch={missingFields.length === 0} />
+      }
     >
       <div className="space-y-4">
         {missingFields.length > 0 && (
@@ -57,33 +66,50 @@ export function PreviewStep({ campaign }: { campaign: CampaignDetail }) {
         )}
 
         <PreviewSection {...section("basics")} description="Foundation of your campaign">
-          <PreviewRow label="Campaign type">{basics.isGrouped ? "UGC · Grouped campaign" : "UGC"}</PreviewRow>
+          <PreviewRow label="Campaign type">
+            {basics.isGrouped ? "UGC · Grouped campaign" : "UGC"}
+          </PreviewRow>
           <PreviewRow label="Goal">{sanitizeEnum(basics.campaignGoalType)}</PreviewRow>
-          <PreviewRow label="Promoting">{promotion && campaignProductMapping[promotion]?.title}</PreviewRow>
+          <PreviewRow label="Promoting">
+            {promotion && campaignProductMapping[promotion]?.title}
+          </PreviewRow>
           {basics.promotionDetails && (
             <PreviewRow label="Product">
-              {[basics.promotionDetails.productDescription, basics.promotionDetails.productUrl].filter(Boolean).join(" · ")}
+              {[basics.promotionDetails.productDescription, basics.promotionDetails.productUrl]
+                .filter(Boolean)
+                .join(" · ")}
             </PreviewRow>
           )}
           <PreviewRow label="Niche">{basics.niches.join(", ")}</PreviewRow>
-          <PreviewRow label="End date">{basics.endedAt && dayjs(basics.endedAt).format("MMM DD, YYYY")}</PreviewRow>
+          <PreviewRow label="End date">
+            {basics.endedAt && dayjs(basics.endedAt).format("MMM DD, YYYY")}
+          </PreviewRow>
           <PreviewRow label="Usage rights">{usageRightsLabel(basics)}</PreviewRow>
           <PreviewRow label="Description">{basics.description}</PreviewRow>
         </PreviewSection>
 
         <PreviewSection {...section("videoPreferences")} description="Content requirements">
-          <PreviewRow label="Video type">{videoTypeLabel(videoPreferences.campaignVideoType)}</PreviewRow>
-          <PreviewRow label="Orientation">{videoOrientationLabel(videoPreferences.videoOrientationType)}</PreviewRow>
-          <PreviewRow label="Duration">{videoDurationLabel(videoPreferences.videoDurationType)}</PreviewRow>
+          <PreviewRow label="Video type">
+            {videoTypeLabel(videoPreferences.campaignVideoType)}
+          </PreviewRow>
+          <PreviewRow label="Orientation">
+            {videoOrientationLabel(videoPreferences.videoOrientationType)}
+          </PreviewRow>
+          <PreviewRow label="Duration">
+            {videoDurationLabel(videoPreferences.videoDurationType)}
+          </PreviewRow>
           <PreviewRow label="Quality">
-            {videoPreferences.videoQualityType && formatVideoQuality(videoPreferences.videoQualityType)}
+            {videoPreferences.videoQualityType &&
+              formatVideoQuality(videoPreferences.videoQualityType)}
           </PreviewRow>
           <PreviewRow label="Script">{videoPreferences.script}</PreviewRow>
         </PreviewSection>
 
         <PreviewSection {...section("creatorPreferences")} description="Who makes the videos">
           <PreviewRow label={`Creators (${creators.length})`}>
-            {creators.map((creator) => `${creator.displayName} ${formatCents(creator.rewardCents)}`).join(", ")}
+            {creators
+              .map((creator) => `${creator.displayName} ${formatCents(creator.rewardCents)}`)
+              .join(", ")}
           </PreviewRow>
         </PreviewSection>
 
@@ -104,8 +130,8 @@ export function PreviewStep({ campaign }: { campaign: CampaignDetail }) {
           </PreviewRow>
           {basics.isGrouped && invitedBrands.length > 0 && (
             <PreviewRow label="Who pays what">
-              You pay {formatCents(organizerShareOf(campaign))}, invited brands {formatCents(rewards.invitedBrandShareCents)}{" "}
-              each, when they approve each video
+              You pay {formatCents(organizerShareOf(campaign))}, invited brands{" "}
+              {formatCents(rewards.invitedBrandShareCents)} each, when they approve each video
             </PreviewRow>
           )}
         </PreviewSection>

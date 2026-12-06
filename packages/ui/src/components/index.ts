@@ -52,3 +52,4 @@ export * from "./Title";
 export * from "./Hint";
 export * from "./InfoTip";
 export * from "./StateBadge";
+export * from "./Sidebar";

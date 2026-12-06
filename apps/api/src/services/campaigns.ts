@@ -1,6 +1,12 @@
 import { CampaignBrandRole, CampaignBrandStatus, prisma, RewardPaymentType } from "@gc/db";
 import type { Prisma } from "@gc/db";
-import { campaignDetailSchema, campaignMissingFields, promotionDetailsSchema, splitFee, sumCents } from "@gc/shared";
+import {
+  campaignDetailSchema,
+  campaignMissingFields,
+  promotionDetailsSchema,
+  splitFee,
+  sumCents,
+} from "@gc/shared";
 import type { CampaignDetail } from "@gc/shared";
 
 import { forbidden, notFound } from "../lib/errors";
@@ -23,7 +29,8 @@ export const activeInvitedBrands = (campaign: CampaignWithRelations) =>
   campaign.brands.filter(
     (brand) =>
       brand.role === CampaignBrandRole.PARTNER &&
-      (brand.status === CampaignBrandStatus.INVITED || brand.status === CampaignBrandStatus.ACCEPTED),
+      (brand.status === CampaignBrandStatus.INVITED ||
+        brand.status === CampaignBrandStatus.ACCEPTED),
   );
 
 export async function loadCampaign(id: string, client: Tx | typeof prisma = prisma) {
@@ -42,7 +49,10 @@ export async function recalculateMoney(tx: Tx, campaignId: string) {
       data: { rewardCents: campaign.fixedRewardCents },
     });
   }
-  const rewards = await tx.campaignCreator.findMany({ where: { campaignId }, select: { rewardCents: true } });
+  const rewards = await tx.campaignCreator.findMany({
+    where: { campaignId },
+    select: { rewardCents: true },
+  });
   const totalFeeCents = sumCents(rewards.map((reward) => reward.rewardCents));
 
   const invited = activeInvitedBrands(campaign);
@@ -63,7 +73,11 @@ export async function recalculateMoney(tx: Tx, campaignId: string) {
     data: { shareCents: split.invitedBrandCents },
   });
   await tx.campaignBrand.updateMany({
-    where: { campaignId, role: CampaignBrandRole.PARTNER, id: { notIn: invited.map((brand) => brand.id) } },
+    where: {
+      campaignId,
+      role: CampaignBrandRole.PARTNER,
+      id: { notIn: invited.map((brand) => brand.id) },
+    },
     data: { shareCents: 0 },
   });
 }
@@ -121,12 +135,10 @@ export function serializeCampaign(campaign: CampaignWithRelations): CampaignDeta
       role: brand.role,
       status: brand.status,
       name: brand.business?.name ?? brand.invitedName ?? "",
-      email:
-        brand.role === CampaignBrandRole.ORGANIZER
-          ? campaign.organizerBusiness.owner.email
-          : brand.invitedEmail,
+      email: brandEmail(brand, campaign.organizerBusiness.owner.email),
       shareCents: brand.shareCents,
       brief: brand.brief,
+      suggestedBusinessId: brand.suggestedBusinessId,
     })),
     rewards: {
       paymentType: campaign.paymentType === RewardPaymentType.FIXED ? "Fixed" : "Custom",
@@ -164,4 +176,13 @@ export async function requireOrganizerDraft(campaignId: string, businessId: stri
   }
   if (campaign.status !== "DRAFT") throw forbidden("A published campaign can't be edited here.");
   return campaign;
+}
+
+// A brand picked from Veel's suggestions keeps its email private; the organizer only sees its name.
+function brandEmail(
+  brand: { role: string; invitedEmail: string | null; suggestedBusinessId: string | null },
+  organizerEmail: string,
+) {
+  if (brand.role === CampaignBrandRole.ORGANIZER) return organizerEmail;
+  return brand.suggestedBusinessId ? null : brand.invitedEmail;
 }

@@ -140,7 +140,9 @@ export function CampaignCard({ campaign }: { campaign: CampaignSummary }) {
           </p>
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <CampaignAvatars creators={campaign.creators} total={campaign.creatorCount} />
-            {campaign.role === CampaignBrandRole.PARTNER && <Badge variant="secondary">Invited</Badge>}
+            {campaign.role === CampaignBrandRole.PARTNER && (
+              <Badge variant="secondary">Invited</Badge>
+            )}
           </div>
         </div>
       </Link>

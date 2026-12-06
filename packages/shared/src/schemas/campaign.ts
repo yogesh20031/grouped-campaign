@@ -111,16 +111,32 @@ const invitedBrandSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
 });
 
-export const invitedBrandsStepSchema = z.object({
-  brands: z
-    .array(invitedBrandSchema)
-    .max(MAX_INVITED_BRANDS, `You can invite up to ${MAX_INVITED_BRANDS} brands`)
-    .refine(
-      (brands) => new Set(brands.map((brand) => brand.email)).size === brands.length,
-      "Each brand needs a different email",
-    ),
-});
+// Brands come two ways: typed in by email, or picked from Veel's suggestions by id.
+export const invitedBrandsStepSchema = z
+  .object({
+    brands: z
+      .array(invitedBrandSchema)
+      .refine(
+        (brands) => new Set(brands.map((brand) => brand.email)).size === brands.length,
+        "Each brand needs a different email",
+      ),
+    veelBrandIds: z.array(z.uuid()).default([]),
+  })
+  .refine((step) => step.brands.length + step.veelBrandIds.length <= MAX_INVITED_BRANDS, {
+    message: `You can invite up to ${MAX_INVITED_BRANDS} brands`,
+    path: ["brands"],
+  });
 export type InvitedBrandsStepInput = z.infer<typeof invitedBrandsStepSchema>;
+
+// Another Veel brand the organizer could invite. No email: inviting goes through Veel by id.
+export const brandSuggestionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.string(),
+  location: z.string(),
+});
+export type BrandSuggestion = z.infer<typeof brandSuggestionSchema>;
+export const brandSuggestionsResponseSchema = z.object({ brands: z.array(brandSuggestionSchema) });
 
 export const rewardsStepSchema = z.object({
   paymentType: z.enum([RewardPaymentType.FIXED, RewardPaymentType.CUSTOM]),
@@ -165,6 +181,7 @@ export const campaignBrandSchema = z.object({
   email: z.string().nullable(),
   shareCents: z.number(),
   brief: z.string(),
+  suggestedBusinessId: z.string().nullable(),
 });
 export type CampaignBrandView = z.infer<typeof campaignBrandSchema>;
 

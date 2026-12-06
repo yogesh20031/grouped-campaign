@@ -49,3 +49,8 @@ export const invitationResponseResultSchema = z.object({
 export const acceptInvitationSchema = z.object({
   brief: z.string().trim().max(2_000).default(""),
 });
+
+// A pending invite as the invited brand sees it inside the app, answered by invitation id instead of the emailed token.
+export const brandInvitationSchema = invitationPreviewSchema.extend({ id: z.string() });
+export type BrandInvitation = z.infer<typeof brandInvitationSchema>;
+export const brandInvitationsResponseSchema = z.object({ invitations: z.array(brandInvitationSchema) });

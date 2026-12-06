@@ -10,7 +10,13 @@ type ChoiceCardsProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
-export function ChoiceCards<T extends string>({ label, testId, value, options, onChange }: ChoiceCardsProps<T>) {
+export function ChoiceCards<T extends string>({
+  label,
+  testId,
+  value,
+  options,
+  onChange,
+}: ChoiceCardsProps<T>) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label={label}>
       {options.map((option) => {

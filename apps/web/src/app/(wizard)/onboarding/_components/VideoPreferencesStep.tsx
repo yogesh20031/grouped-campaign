@@ -39,7 +39,9 @@ export function VideoPreferencesStep({ campaign }: { campaign: CampaignDetail })
 function applyPatch(current: VideoPreferencesStepInput, patch: Partial<VideoRequirementData>) {
   return {
     campaignVideoType:
-      "campaignVideoType" in patch ? pickEnum(patch.campaignVideoType, VIDEO_TYPES) : current.campaignVideoType,
+      "campaignVideoType" in patch
+        ? pickEnum(patch.campaignVideoType, VIDEO_TYPES)
+        : current.campaignVideoType,
     videoOrientationType:
       "videoOrientationType" in patch
         ? pickEnum(patch.videoOrientationType, VIDEO_ORIENTATIONS)
@@ -49,7 +51,9 @@ function applyPatch(current: VideoPreferencesStepInput, patch: Partial<VideoRequ
         ? pickEnum(patch.videoDurationType, VIDEO_DURATIONS)
         : current.videoDurationType,
     videoQualityType:
-      "videoQualityType" in patch ? pickEnum(patch.videoQualityType, VIDEO_QUALITIES) : current.videoQualityType,
+      "videoQualityType" in patch
+        ? pickEnum(patch.videoQualityType, VIDEO_QUALITIES)
+        : current.videoQualityType,
     script: patch.script ?? current.script,
   };
 }

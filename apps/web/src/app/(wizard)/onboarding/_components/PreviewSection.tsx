@@ -11,7 +11,13 @@ type PreviewSectionProps = {
   children: ReactNode;
 };
 
-export function PreviewSection({ title, description, editHref, missingCount, children }: PreviewSectionProps) {
+export function PreviewSection({
+  title,
+  description,
+  editHref,
+  missingCount,
+  children,
+}: PreviewSectionProps) {
   return (
     <section className="space-y-3 rounded-2xl border p-4" aria-label={title}>
       <div className="flex items-start justify-between gap-4">

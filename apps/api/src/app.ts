@@ -10,6 +10,7 @@ import { createMailer } from "./lib/mailer";
 import type { Mailer } from "./lib/mailer";
 import { createStorage } from "./lib/storage";
 import { authRoutes } from "./routes/auth";
+import { businessRoutes } from "./routes/businesses";
 import { campaignRoutes } from "./routes/campaigns";
 import { creatorRoutes } from "./routes/creators";
 import { invitationRoutes } from "./routes/invitations";
@@ -54,6 +55,7 @@ export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   const mailer = dependencies.mailer ?? createMailer(env, app.log);
   const { storage, local } = createStorage(env);
   await app.register(campaignRoutes, { prefix: "/v1", mailer, webUrl: webUrlOf(env), storage });
+  await app.register(businessRoutes, { prefix: "/v1" });
   await app.register(invitationRoutes, { prefix: "/v1" });
   await app.register(creatorRoutes, { prefix: "/v1" });
   await app.register(jobRoutes, { prefix: "/v1", storage });

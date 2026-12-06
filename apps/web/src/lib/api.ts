@@ -20,6 +20,8 @@ type ApiOptions<Schema extends z.ZodType> = {
   schema: Schema;
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
+  // Call as this account instead of the session's. Only the demo shortcuts (lib/demo-actions.ts) use it.
+  token?: string;
 };
 
 const failure = (status: number, code: string, message: string): ApiFailure => ({
@@ -33,9 +35,9 @@ const failure = (status: number, code: string, message: string): ApiFailure => (
 // Server-side only: it reads the session cookie, so the API token never reaches the browser.
 export async function apiFetch<Schema extends z.ZodType>(
   path: string,
-  { schema, method = "GET", body }: ApiOptions<Schema>,
+  { schema, method = "GET", body, token: tokenOverride }: ApiOptions<Schema>,
 ): Promise<ApiResult<z.infer<Schema>>> {
-  const token = await getToken();
+  const token = tokenOverride ?? (await getToken());
 
   let response: Response;
   try {
@@ -56,12 +58,14 @@ export async function apiFetch<Schema extends z.ZodType>(
 
   if (!response.ok) {
     const parsed = apiErrorSchema.safeParse(payload);
-    if (!parsed.success) return failure(response.status, "INTERNAL", "Something went wrong. Please try again.");
+    if (!parsed.success)
+      return failure(response.status, "INTERNAL", "Something went wrong. Please try again.");
     const { code, message, fields } = parsed.data.error;
     return { ok: false, status: response.status, code, message, fields: fields ?? {} };
   }
 
   const parsed = schema.safeParse(payload);
-  if (!parsed.success) return failure(502, "BAD_RESPONSE", "The server sent an unexpected response.");
+  if (!parsed.success)
+    return failure(502, "BAD_RESPONSE", "The server sent an unexpected response.");
   return { ok: true, data: parsed.data };
 }

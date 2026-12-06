@@ -1,7 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 
-import { CampaignStatus, campaignResponseSchema, creatorDirectoryResponseSchema, wizardStepsFor } from "@gc/shared";
-import type { CampaignDetail, CreatorDirectoryItem, WizardStep } from "@gc/shared";
+import {
+  brandSuggestionsResponseSchema,
+  CampaignStatus,
+  campaignResponseSchema,
+  creatorDirectoryResponseSchema,
+  wizardStepsFor,
+} from "@gc/shared";
+import type { BrandSuggestion, CampaignDetail, CreatorDirectoryItem, WizardStep } from "@gc/shared";
 
 import { apiFetch } from "@/lib/api";
 import { requireBrand } from "@/lib/session";
@@ -31,8 +37,17 @@ export default async function WizardStepPage({ params }: WizardStepPageProps) {
   if (!current) redirect(stepHref(campaign.id, "basics"));
 
   const creators = current === "creatorPreferences" ? await loadCreatorDirectory() : [];
+  const brandSuggestions = current === "inviteBrands" ? await loadBrandSuggestions() : [];
 
-  return <StepView key={`${campaign.id}-${current}`} campaign={campaign} step={current} creators={creators} />;
+  return (
+    <StepView
+      key={`${campaign.id}-${current}`}
+      campaign={campaign}
+      step={current}
+      creators={creators}
+      brandSuggestions={brandSuggestions}
+    />
+  );
 }
 
 async function loadCreatorDirectory(): Promise<CreatorDirectoryItem[]> {
@@ -40,9 +55,21 @@ async function loadCreatorDirectory(): Promise<CreatorDirectoryItem[]> {
   return result.ok ? result.data.creators : [];
 }
 
-type StepViewProps = { campaign: CampaignDetail; step: WizardStep; creators: CreatorDirectoryItem[] };
+async function loadBrandSuggestions(): Promise<BrandSuggestion[]> {
+  const result = await apiFetch("/businesses/suggestions", {
+    schema: brandSuggestionsResponseSchema,
+  });
+  return result.ok ? result.data.brands : [];
+}
 
-function StepView({ campaign, step, creators }: StepViewProps) {
+type StepViewProps = {
+  campaign: CampaignDetail;
+  step: WizardStep;
+  creators: CreatorDirectoryItem[];
+  brandSuggestions: BrandSuggestion[];
+};
+
+function StepView({ campaign, step, creators, brandSuggestions }: StepViewProps) {
   switch (step) {
     case "basics":
       return <BasicsStep campaign={campaign} />;
@@ -51,7 +78,7 @@ function StepView({ campaign, step, creators }: StepViewProps) {
     case "creatorPreferences":
       return <CreatorPreferencesStep campaign={campaign} creators={creators} />;
     case "inviteBrands":
-      return <InviteBrandsStep campaign={campaign} />;
+      return <InviteBrandsStep campaign={campaign} suggestions={brandSuggestions} />;
     case "rewards":
       return <RewardsStep campaign={campaign} />;
     case "preview":

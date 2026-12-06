@@ -6,7 +6,9 @@ import { notFound } from "next/navigation";
 import { videoReviewResponseSchema } from "@gc/shared";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Card, Title, VideoPlayer } from "@gc/ui";
 
+import { SimulateOthersPayButton } from "@/components/demo/SimulateOthersPayButton";
 import { apiFetch } from "@/lib/api";
+import { isDemoMode } from "@/lib/demo";
 import { requireBrand } from "@/lib/session";
 
 import { BrandApprovals } from "./_components/BrandApprovals";
@@ -60,11 +62,13 @@ export default async function VideoReviewPage({ params }: ReviewPageProps) {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-10">
-        <div className="space-y-4 xl:col-span-7">
+      {/* Stacked until there is room for two columns: in a one-column grid the player's built-in h-full
+          stretches to the whole column and covers the buttons under it. */}
+      <div className="flex flex-col gap-6 @5xl:grid @5xl:grid-cols-10">
+        <div className="space-y-4 @5xl:col-span-7">
           <VideoPlayer
             src={video.playbackUrl}
-            className="aspect-video w-full overflow-hidden rounded-3xl"
+            className="aspect-video h-auto w-full overflow-hidden rounded-3xl"
             playerClassName="object-contain"
             dataTestId="review-player"
           />
@@ -82,9 +86,13 @@ export default async function VideoReviewPage({ params }: ReviewPageProps) {
           <RevisionHistory revisions={video.revisionHistory} />
         </div>
 
-        <aside className="xl:col-span-3">
-          <Card className="space-y-6 p-6 xl:sticky xl:top-20">
+        <aside className="@5xl:col-span-3">
+          <Card className="space-y-6 p-6 @5xl:sticky @5xl:top-20">
             <BrandApprovals video={video} />
+            {isDemoMode &&
+              video.brandReviews.some((review) => !review.isYou && review.status !== "PAID") && (
+                <SimulateOthersPayButton videoId={video.id} />
+              )}
             <VideoSpecifications
               src={video.playbackUrl}
               mimeType={video.mimeType}

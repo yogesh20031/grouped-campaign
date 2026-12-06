@@ -5,6 +5,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "dev": "turbo run dev",
+    "demo": "pnpm --filter @gc/db demo",
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
@@ -12,7 +13,8 @@
     "db:start": "pnpm --filter @gc/db db:start",
     "db:migrate": "pnpm --filter @gc/db migrate:dev",
     "db:deploy": "pnpm --filter @gc/db migrate:deploy",
-    "db:seed": "pnpm --filter @gc/db seed"
+    "db:seed": "pnpm --filter @gc/db seed",
+    "db:seed:demo": "pnpm --filter @gc/db seed:demo"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

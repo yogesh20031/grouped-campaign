@@ -12,6 +12,7 @@ import { CampaignFormCardShell } from "@/merope/onboarding/components/CampaignFo
 import { OnboardingStepperSidebar } from "@/merope/onboarding/components/OnboardingStepperSidebar";
 
 import type { SaveFailure, SaveResult } from "../_lib/save-result";
+import { CampaignPhonePreview } from "./CampaignPhonePreview";
 import { stepCopy, stepDefinitions } from "../_lib/steps";
 
 type WizardStepFrameProps = {
@@ -90,7 +91,11 @@ export function WizardStepFrame({
               )}
               {primaryAction ??
                 (next && (
-                  <Button disabled={isPending} onClick={() => goTo(next)} dataTestId="wizard-continue">
+                  <Button
+                    disabled={isPending}
+                    onClick={() => goTo(next)}
+                    dataTestId="wizard-continue"
+                  >
                     {isPending ? "Saving…" : "Continue"}
                   </Button>
                 ))}
@@ -100,6 +105,10 @@ export function WizardStepFrame({
           {children}
         </CampaignFormCardShell>
       </section>
+
+      <aside className="hidden shrink-0 xl:sticky xl:top-24 xl:block">
+        <CampaignPhonePreview campaign={campaign} />
+      </aside>
     </div>
   );
 }
@@ -117,7 +126,9 @@ function earlierStepWarnings(campaign: CampaignDetail, steps: WizardStep[], curr
 }
 
 function SaveFailureMessage({ failure }: { failure: SaveFailure }) {
-  const details = [...new Set(Object.values(failure.fields))].filter((message) => message !== failure.message);
+  const details = [...new Set(Object.values(failure.fields))].filter(
+    (message) => message !== failure.message,
+  );
   return (
     <div role="alert" className="text-destructive mr-auto text-sm" data-testid="wizard-save-error">
       <p>{failure.message}</p>

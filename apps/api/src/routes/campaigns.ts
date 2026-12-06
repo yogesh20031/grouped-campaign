@@ -261,8 +261,17 @@ export async function campaignRoutes(
   app.patch("/campaigns/:id/brands", async (request) => {
     const { user, business } = await requireBusiness(request);
     const { id } = idParams.parse(request.params);
-    const { brands } = invitedBrandsStepSchema.parse(request.body);
+    const step = invitedBrandsStepSchema.parse(request.body);
     const campaign = await requireOrganizerDraft(id, business.id);
+    const brands = [
+      ...step.brands.map(emailInvite),
+      ...(await veelInvites(step.veelBrandIds, business.id)),
+    ];
+    if (new Set(brands.map((brand) => brand.email)).size !== brands.length) {
+      throw validation("This brand is already in your list.", {
+        brands: "This brand is already in your list.",
+      });
+    }
 
     if (!campaign.isGrouped) {
       throw validation("Turn on “Make this a grouped campaign” before inviting brands.");
@@ -295,6 +304,7 @@ export async function campaignRoutes(
               status: CampaignBrandStatus.INVITED,
               invitedName: brand.name,
               invitedEmail: brand.email,
+              suggestedBusinessId: brand.suggestedBusinessId,
             },
           });
         }
@@ -449,4 +459,35 @@ export async function campaignRoutes(
       }
     });
   }
+}
+
+type BrandInvite = { name: string; email: string; suggestedBusinessId: string | null };
+
+const emailInvite = (brand: { name: string; email: string }): BrandInvite => ({
+  ...brand,
+  suggestedBusinessId: null,
+});
+
+// Brands picked from Veel's suggestions arrive as ids; their name and owner email come from the database.
+async function veelInvites(
+  businessIds: string[],
+  organizerBusinessId: string,
+): Promise<BrandInvite[]> {
+  if (businessIds.length === 0) return [];
+  if (businessIds.includes(organizerBusinessId)) throw validation("You can't invite yourself.");
+  const businesses = await prisma.business.findMany({
+    where: { id: { in: businessIds } },
+    select: { id: true, name: true, category: true, owner: { select: { email: true } } },
+  });
+  if (businesses.length !== new Set(businessIds).size) {
+    throw validation("One of the suggested brands is no longer on Veel.");
+  }
+  if (new Set(businesses.map((found) => found.category)).size !== businesses.length) {
+    throw validation("Pick one brand per category.", { brands: "Pick one brand per category." });
+  }
+  return businesses.map((found) => ({
+    name: found.name,
+    email: found.owner.email,
+    suggestedBusinessId: found.id,
+  }));
 }

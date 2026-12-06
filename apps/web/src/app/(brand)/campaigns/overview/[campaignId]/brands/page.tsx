@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { CampaignBrandRole, formatCents } from "@gc/shared";
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@gc/ui";
 
+import { SimulateResponseButtons } from "@/components/demo/SimulateResponseButtons";
+import { demoBrandNamed, isDemoMode } from "@/lib/demo";
+
 import { StatRow } from "../_components/StatRow";
 import { StatusPill } from "../_components/StatusPill";
 import { loadOverviewCampaign } from "../_lib/load-overview";
@@ -69,7 +72,12 @@ export default async function BrandsPage({ params }: BrandsPageProps) {
                   {brand.role === CampaignBrandRole.ORGANIZER ? (
                     "–"
                   ) : (
-                    <StatusPill meta={brandStatusMeta(brand.status)} />
+                    <>
+                      <StatusPill meta={brandStatusMeta(brand.status)} />
+                      {isDemoMode && brand.status === "INVITED" && demoBrandNamed(brand.name) && (
+                        <SimulateResponseButtons campaignId={campaign.id} brandName={brand.name} />
+                      )}
+                    </>
                   )}
                 </TableCell>
                 <TableCell className="font-medium">{formatCents(brand.shareCents)}</TableCell>

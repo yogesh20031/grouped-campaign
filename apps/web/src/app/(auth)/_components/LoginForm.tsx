@@ -1,7 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { useActionState } from "react";
+
+import type { UserRole } from "@gc/shared";
 
 import { Button } from "@gc/ui";
 
@@ -12,14 +14,26 @@ import { EMPTY_FORM_STATE } from "../form-state";
 import { FormMessage } from "./FormMessage";
 import { TextField } from "./TextField";
 
-type LoginFormProps = { invitationToken: string; invitedEmail?: string };
+type LoginFormProps = {
+  role: UserRole;
+  footer: ReactNode;
+  invitationToken?: string;
+  defaultEmail?: string;
+  defaultPassword?: string;
+};
 
-export function LoginForm({ invitationToken, invitedEmail = "" }: LoginFormProps) {
+export function LoginForm({
+  role,
+  footer,
+  invitationToken = "",
+  defaultEmail = "",
+  defaultPassword = "",
+}: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(loginAction, EMPTY_FORM_STATE);
-  const signUpHref = invitationToken ? `/sign-up?invitation=${invitationToken}` : "/sign-up";
 
   return (
     <form onSubmit={submitWithoutReset(formAction)} className="space-y-5" noValidate>
+      <input type="hidden" name="role" value={role} />
       <input type="hidden" name="invitationToken" value={invitationToken} />
       <FormMessage message={state.message} />
       <TextField
@@ -28,7 +42,7 @@ export function LoginForm({ invitationToken, invitedEmail = "" }: LoginFormProps
         type="email"
         autoComplete="email"
         placeholder="name@company.com"
-        defaultValue={invitedEmail}
+        defaultValue={defaultEmail}
         error={state.fields.email}
       />
       <TextField
@@ -37,6 +51,7 @@ export function LoginForm({ invitationToken, invitedEmail = "" }: LoginFormProps
         type="password"
         autoComplete="current-password"
         placeholder="Enter your password"
+        defaultValue={defaultPassword}
         error={state.fields.password}
       />
       <Button
@@ -47,12 +62,7 @@ export function LoginForm({ invitationToken, invitedEmail = "" }: LoginFormProps
       >
         {isPending ? "Logging in..." : "Log in"}
       </Button>
-      <p className="text-muted-foreground text-center text-sm">
-        New to Veel?{" "}
-        <Link href={signUpHref} className="text-primary font-medium">
-          Sign up
-        </Link>
-      </p>
+      <p className="text-muted-foreground text-center text-sm">{footer}</p>
     </form>
   );
 }

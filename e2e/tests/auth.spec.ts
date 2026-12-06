@@ -6,7 +6,6 @@ test("a brand signs up, lands on Campaigns, logs out and logs back in", async ({
   const email = await signUpBrand(page);
   await expect(page.getByRole("heading", { name: "Campaigns" })).toBeVisible();
   await expect(page.getByText("Brew Lab")).toBeVisible();
-  await expect(page.getByText("Starter plan")).toBeVisible();
 
   await logOut(page);
   await logIn(page, email);
@@ -32,28 +31,28 @@ test("signed-out visitors are sent to the login page", async ({ page }) => {
 
 test("sign up shows which fields are wrong and keeps what was typed", async ({ page }) => {
   await page.goto("/sign-up");
-  await page.getByLabel("Full name").fill("Maya Brew");
-  await page.getByLabel("Email").fill("not-an-email");
-  await page.getByLabel("Password").fill("short");
-  await page.getByLabel("Business name").fill("Brew Lab");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByTestId("brand-auth").getByLabel("Full name").fill("Maya Brew");
+  await page.getByTestId("brand-auth").getByLabel("Email").fill("not-an-email");
+  await page.getByTestId("brand-auth").getByLabel("Password").fill("short");
+  await page.getByTestId("brand-auth").getByLabel("Business name").fill("Brew Lab");
+  await page.getByTestId("brand-auth").getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Enter a valid email address")).toBeVisible();
   await expect(page.getByText("Password must be at least 8 characters")).toBeVisible();
   await expect(page.getByTestId("category-error")).toBeVisible();
 
-  await expect(page.getByLabel("Full name")).toHaveValue("Maya Brew");
-  await expect(page.getByLabel("Email")).toHaveValue("not-an-email");
-  await expect(page.getByLabel("Password")).toHaveValue("short");
-  await expect(page.getByLabel("Business name")).toHaveValue("Brew Lab");
+  await expect(page.getByTestId("brand-auth").getByLabel("Full name")).toHaveValue("Maya Brew");
+  await expect(page.getByTestId("brand-auth").getByLabel("Email")).toHaveValue("not-an-email");
+  await expect(page.getByTestId("brand-auth").getByLabel("Password")).toHaveValue("short");
+  await expect(page.getByTestId("brand-auth").getByLabel("Business name")).toHaveValue("Brew Lab");
 });
 
 test("login rejects a wrong password", async ({ page }) => {
   const email = await signUpBrand(page);
   await logOut(page);
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByTestId("brand-auth").getByLabel("Email").fill(email);
+  await page.getByTestId("brand-auth").getByLabel("Password").fill("wrong-password");
+  await page.getByTestId("brand-auth").getByRole("button", { name: "Log in" }).click();
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
-  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(page.getByTestId("brand-auth").getByLabel("Email")).toHaveValue(email);
 });

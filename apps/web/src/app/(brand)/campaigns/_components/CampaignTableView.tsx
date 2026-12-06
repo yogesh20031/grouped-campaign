@@ -80,9 +80,7 @@ function CampaignTableRow({ campaign }: { campaign: CampaignSummary }) {
         {campaign.videoCount > 0 ? campaign.videoCount : "-"}
       </TableCell>
       <TableCell className="text-right">
-        {hasMenu && (
-          <CampaignCardMenu campaignId={campaign.id} title={title} />
-        )}
+        {hasMenu && <CampaignCardMenu campaignId={campaign.id} title={title} />}
       </TableCell>
     </TableRow>
   );

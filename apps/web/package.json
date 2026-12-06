@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@gc/shared": "workspace:*",
+    "@hugeicons/core-free-icons": "4.2.0",
+    "@hugeicons/react": "1.1.5",
     "@gc/ui": "workspace:*",
     "@tanstack/react-query": "^5.90.5",
     "dayjs": "^1.11.19",

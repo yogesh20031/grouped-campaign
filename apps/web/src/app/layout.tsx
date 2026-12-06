@@ -10,8 +10,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-background text-foreground min-h-dvh antialiased">{children}</body>
+    // Browser extensions (ColorZilla, zoom tools) add attributes to <html> and <body> before React loads.
+    // This only ignores those two tags' own attributes; mismatches deeper in the page still warn.
+    <html lang="en" suppressHydrationWarning>
+      <body className="bg-background text-foreground min-h-dvh antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

@@ -126,6 +126,8 @@ model Business {
   owner           User             @relation(fields: [ownerUserId], references: [id])
   name            String
   category        String
+  // Shown on brand suggestions, like a creator's location ("0.4 km away").
+  location        String           @default("")
   logoUrl         String?
   planType        BusinessPlanType @default(FREE)
   planActivatedAt DateTime?
@@ -272,6 +274,8 @@ model CampaignBrand {
   invitedName        String?
   invitedEmail       String?
   coveredByOrganizer Boolean             @default(false)
+  // Set when the organizer picked this brand from Veel's suggestions. Its email then stays hidden from them.
+  suggestedBusinessId String?
   acceptedAt         DateTime?
   createdAt          DateTime            @default(now())
 

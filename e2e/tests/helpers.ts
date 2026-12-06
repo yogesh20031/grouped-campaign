@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-battery";
 
@@ -14,13 +14,14 @@ type BrandDetails = { fullName?: string; businessName?: string; category?: strin
 export async function signUpBrand(page: Page, details: BrandDetails = {}) {
   const email = details.email ?? uniqueEmail("brand");
   await page.goto("/sign-up");
-  await page.getByLabel("Full name").fill(details.fullName ?? "Sam Brewer");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("Business name").fill(details.businessName ?? "Brew Lab");
+  const form = page.getByTestId("brand-auth");
+  await form.getByLabel("Full name").fill(details.fullName ?? "Sam Brewer");
+  await form.getByLabel("Email").fill(email);
+  await form.getByLabel("Password").fill(PASSWORD);
+  await form.getByLabel("Business name").fill(details.businessName ?? "Brew Lab");
   await page.getByTestId("category-trigger").click();
   await page.getByRole("option", { name: details.category ?? "Coffee shop" }).click();
-  await page.getByRole("button", { name: "Create account" }).click();
+  await form.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/campaigns");
   return email;
 }
@@ -29,16 +30,17 @@ type CreatorDetails = { fullName?: string; displayName?: string; email?: string 
 
 export async function signUpCreator(page: Page, details: CreatorDetails = {}) {
   const email = details.email ?? uniqueEmail("creator");
-  await page.goto("/sign-up");
-  await page.getByRole("radio", { name: /Creator/ }).click();
-  await page.getByLabel("Full name").fill(details.fullName ?? "Maya Chen");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("Display name").fill(details.displayName ?? "Maya");
-  await page.getByLabel("Location").fill("Kathmandu");
-  await page.getByRole("group", { name: "Niche" }).getByRole("button", { name: "Food & Drink" }).click();
-  await page.getByRole("group", { name: "Social Platform" }).getByRole("button", { name: "Instagram" }).click();
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.goto("/creator-login");
+  const phone = page.getByTestId("creator-auth");
+  await phone.getByRole("button", { name: "Sign up" }).click();
+  await phone.getByLabel("Full name").fill(details.fullName ?? "Maya Chen");
+  await phone.getByLabel("Email").fill(email);
+  await phone.getByLabel("Password").fill(PASSWORD);
+  await phone.getByLabel("Display name").fill(details.displayName ?? "Maya");
+  await phone.getByLabel("Location").fill("Kathmandu");
+  await phone.getByRole("group", { name: "Niche" }).getByRole("button", { name: "Food & Drink" }).click();
+  await phone.getByRole("group", { name: "Social Platform" }).getByRole("button", { name: "Instagram" }).click();
+  await phone.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/creator/jobs");
   return email;
 }
@@ -48,11 +50,22 @@ export async function logOut(page: Page) {
   await page.waitForURL("**/login");
 }
 
+// Brands log in with the main form. Creators use the creator app's login, which the phone beside
+// the brand screens shows in a frame; the tests open it directly.
 export async function logIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await fillLogin(page.getByTestId("brand-auth"), email);
+}
+
+export async function logInCreator(page: Page, email: string) {
+  await page.goto("/creator-login");
+  await fillLogin(page.getByTestId("creator-auth"), email);
+}
+
+async function fillLogin(form: Locator, email: string) {
+  await form.getByLabel("Email").fill(email);
+  await form.getByLabel("Password").fill(PASSWORD);
+  await form.getByRole("button", { name: "Log in" }).click();
 }
 
 const OUTBOX_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.outbox");

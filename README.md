@@ -38,6 +38,21 @@ gate for invited brands, then the brand "ask again / replace / cover" actions.
 
 You need Node 22+ and pnpm. No database install is needed: a local Postgres runs from an npm package.
 
+### One command
+
+```bash
+pnpm install
+pnpm demo            # database, tables, demo data, API and web app; open http://localhost:3000
+pnpm demo --reset    # same, but wipes the local database first for a clean run-through
+```
+
+No `.env` files needed. Every demo account uses the password `demo1234` (set `SEED_PASSWORD` to change it).
+The API and web app run in dev mode, so code changes reload as you save. Invite emails are printed in the
+terminal. Bella's invite is ready at `/invitation/demo-bella-invite`. Put email or R2 keys in
+`apps/api/.env` only if you want real emails or cloud video storage.
+
+### Step by step
+
 ```bash
 pnpm install
 cp .env.example packages/db/.env

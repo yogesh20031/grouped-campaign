@@ -47,7 +47,8 @@ const GROUPED_DESCRIPTIONS: Partial<Record<WizardStep, string>> = {
   rewards: "Set the creator fee and who pays what.",
 };
 
-export const stepHref = (campaignId: string, step: WizardStep) => `/onboarding/${campaignId}/${step}`;
+export const stepHref = (campaignId: string, step: WizardStep) =>
+  `/onboarding/${campaignId}/${step}`;
 
 export const stepCopy = (step: WizardStep, isGrouped: boolean): StepCopy => ({
   ...STEP_COPY[step],

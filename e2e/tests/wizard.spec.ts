@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import {
   invitationPathFor,
   logIn,
+  logInCreator,
   logOut,
   PASSWORD,
   signUpBrand,
@@ -101,7 +102,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await continueTo(page, "preview");
 
   await expect(page.getByTestId("missing-fields")).toHaveCount(0);
-  await expect(page.getByText("Bloom Florist")).toBeVisible();
+  await expect(page.getByText(/^Bloom Florist \(/)).toBeVisible();
   await expect(page.getByText("Oat latte · https://brewlab.test/oat-latte")).toBeVisible();
   await expect(page.getByText(/You pay \$70, invited brands \$30 each/)).toBeVisible();
 
@@ -125,14 +126,14 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await expect(page.getByTestId("sign-up-subtitle")).toContainText(
     "Brew Lab invited you to “Saturday on Main Street”.",
   );
-  await expect(page.getByLabel("Email")).toHaveValue(bloomEmail);
-  await expect(page.getByLabel("Email")).not.toBeEditable();
-  await page.getByLabel("Full name").fill("Rosa Bloom");
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("Business name").fill("Bloom Florist");
+  await expect(page.getByTestId("brand-auth").getByLabel("Email")).toHaveValue(bloomEmail);
+  await expect(page.getByTestId("brand-auth").getByLabel("Email")).not.toBeEditable();
+  await page.getByTestId("brand-auth").getByLabel("Full name").fill("Rosa Bloom");
+  await page.getByTestId("brand-auth").getByLabel("Password").fill(PASSWORD);
+  await page.getByTestId("brand-auth").getByLabel("Business name").fill("Bloom Florist");
   await page.getByTestId("category-trigger").click();
   await page.getByRole("option", { name: "Coffee shop" }).click();
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByTestId("brand-auth").getByRole("button", { name: "Create account" }).click();
 
   await page.waitForURL(`**${invitationPath}`);
   await expect(page.getByTestId("invitation-title")).toHaveText(
@@ -181,7 +182,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
 
   // The picked creator sees the launched campaign with both brands' scripts and accepts it.
   await logOut(page);
-  await logIn(page, creatorEmail);
+  await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
   const job = page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" });
   await expect(job).toContainText("Grouped · Brew Lab, Bloom Florist");
@@ -226,7 +227,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
 
   // The creator reads the request and uploads a new version.
   await logOut(page);
-  await logIn(page, creatorEmail);
+  await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
   await expect(job.getByTestId("video-review-status")).toHaveText("Changes requested");
   await expect(job).toContainText("Show the peonies up close.");
@@ -259,7 +260,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   );
 
   await logOut(page);
-  await logIn(page, creatorEmail);
+  await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
   await expect(job.getByTestId("job-status")).toHaveText("Paid");
   await expect(job.getByTestId("video-paid")).toContainText("$92.50");
@@ -356,7 +357,7 @@ test("a brand rejects a video with reasons and the creator sees why", async ({ p
   await page.waitForURL(/\/campaigns$/);
 
   await logOut(page);
-  await logIn(page, creatorEmail);
+  await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
   const job = page.getByRole("listitem").filter({ hasText: "Sunday market" });
   await job.getByTestId("accept-job").click();
@@ -396,7 +397,7 @@ test("a brand rejects a video with reasons and the creator sees why", async ({ p
   await expect(page.getByRole("row").filter({ hasText: creatorName })).toContainText("Rejected");
 
   await logOut(page);
-  await logIn(page, creatorEmail);
+  await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
   await expect(job.getByTestId("job-status")).toHaveText("Video rejected");
   await expect(job.getByTestId("video-rejection")).toContainText(
@@ -437,14 +438,14 @@ test("an invite to an email that already has an account goes to log in", async (
   await expect(page.getByTestId("login-subtitle")).toContainText(
     "Brew Lab invited you to “Book fair”.",
   );
-  await expect(page.getByLabel("Email")).toHaveValue(partnerEmail);
+  await expect(page.getByTestId("brand-auth").getByLabel("Email")).toHaveValue(partnerEmail);
 
   // Sign up with the same invite link is sent back to log in.
   await page.goto(`/sign-up${new URL(page.url()).search}`);
   await page.waitForURL(/\/login\?invitation=/);
 
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByTestId("login-submit-button").click();
+  await page.getByTestId("brand-auth").getByLabel("Password").fill(PASSWORD);
+  await page.getByTestId("brand-auth").getByTestId("login-submit-button").click();
   await page.waitForURL(`**${invitationPath}`);
   await expect(page.getByTestId("invitation-title")).toHaveText(
     "Brew Lab invited you to “Book fair”",

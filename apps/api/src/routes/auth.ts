@@ -46,7 +46,9 @@ export async function authRoutes(app: FastifyInstance) {
                   category: input.category,
                   // A brand that signs up on its own is an organizer and gets the demo Starter plan.
                   // A brand that arrives through an invite link stays on Free (see SYSTEM_DESIGN.md §12).
-                  planType: input.invitationToken ? BusinessPlanType.FREE : BusinessPlanType.STARTER,
+                  planType: input.invitationToken
+                    ? BusinessPlanType.FREE
+                    : BusinessPlanType.STARTER,
                   planActivatedAt: input.invitationToken ? null : new Date(),
                 },
               },
@@ -93,15 +95,26 @@ export async function authRoutes(app: FastifyInstance) {
 
 // A brand signing up through an invite must use the invited email, or it couldn't accept the invite after.
 async function checkInvitationForSignUp(token: string, email: string) {
-  const invitation = await prisma.brandInvitation.findUnique({ where: { tokenHash: hashInvitationToken(token) } });
-  if (!invitation || invitation.status !== InvitationStatus.PENDING || invitation.expiresAt.getTime() <= Date.now()) {
+  const invitation = await prisma.brandInvitation.findUnique({
+    where: { tokenHash: hashInvitationToken(token) },
+  });
+  if (
+    !invitation ||
+    invitation.status !== InvitationStatus.PENDING ||
+    invitation.expiresAt.getTime() <= Date.now()
+  ) {
     throw new AppError(400, "VALIDATION", "This invite link is no longer valid.", {
       invitationToken: "This invite link is no longer valid.",
     });
   }
   if (invitation.email.toLowerCase() !== email.toLowerCase()) {
-    throw new AppError(400, "VALIDATION", `Use the email this invite was sent to: ${invitation.email}`, {
-      email: `Use the email this invite was sent to: ${invitation.email}`,
-    });
+    throw new AppError(
+      400,
+      "VALIDATION",
+      `Use the email this invite was sent to: ${invitation.email}`,
+      {
+        email: `Use the email this invite was sent to: ${invitation.email}`,
+      },
+    );
   }
 }

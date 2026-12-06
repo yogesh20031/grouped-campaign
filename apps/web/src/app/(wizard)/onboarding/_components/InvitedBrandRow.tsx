@@ -13,7 +13,14 @@ type InvitedBrandRowProps = {
   onRemove: () => void;
 };
 
-export function InvitedBrandRow({ index, row, nameError, emailError, onChange, onRemove }: InvitedBrandRowProps) {
+export function InvitedBrandRow({
+  index,
+  row,
+  nameError,
+  emailError,
+  onChange,
+  onRemove,
+}: InvitedBrandRowProps) {
   const nameId = `invited-brand-${index}-name-input`;
   const emailId = `invited-brand-${index}-email-input`;
 
@@ -31,7 +38,9 @@ export function InvitedBrandRow({ index, row, nameError, emailError, onChange, o
           aria-invalid={Boolean(nameError)}
           dataTestId={`invited-brand-${index}-name`}
         />
-        {nameError && <FieldError dataTestId={`invited-brand-${index}-name-error`}>{nameError}</FieldError>}
+        {nameError && (
+          <FieldError dataTestId={`invited-brand-${index}-name-error`}>{nameError}</FieldError>
+        )}
       </div>
       <div className="space-y-2">
         <FieldLabel htmlFor={emailId} dataTestId={`invited-brand-${index}-email-label`}>
@@ -46,7 +55,9 @@ export function InvitedBrandRow({ index, row, nameError, emailError, onChange, o
           aria-invalid={Boolean(emailError)}
           dataTestId={`invited-brand-${index}-email`}
         />
-        {emailError && <FieldError dataTestId={`invited-brand-${index}-email-error`}>{emailError}</FieldError>}
+        {emailError && (
+          <FieldError dataTestId={`invited-brand-${index}-email-error`}>{emailError}</FieldError>
+        )}
       </div>
       <Button
         variant="ghost"

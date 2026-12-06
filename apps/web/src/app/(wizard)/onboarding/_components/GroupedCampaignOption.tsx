@@ -6,7 +6,11 @@ type GroupedCampaignOptionProps = {
   onCheckedChange: (checked: boolean) => void;
 };
 
-export function GroupedCampaignOption({ checked, invitedBrandCount, onCheckedChange }: GroupedCampaignOptionProps) {
+export function GroupedCampaignOption({
+  checked,
+  invitedBrandCount,
+  onCheckedChange,
+}: GroupedCampaignOptionProps) {
   return (
     <div
       className={cn(
@@ -21,8 +25,8 @@ export function GroupedCampaignOption({ checked, invitedBrandCount, onCheckedCha
             Make this a grouped campaign
           </Label>
           <p className="text-muted-foreground text-sm">
-            Invite other brands to this campaign. You share the creators, split the creator fee, and every
-            brand gets the videos.
+            Invite other brands to this campaign. You share the creators, split the creator fee, and
+            every brand gets the videos.
           </p>
         </div>
         <Switch
@@ -34,13 +38,14 @@ export function GroupedCampaignOption({ checked, invitedBrandCount, onCheckedCha
       </div>
       {checked && (
         <p className="text-muted-foreground text-xs">
-          Added to your campaign: an <b>Invite Brands</b> step, and <b>Who pays what?</b> in Rewards.
+          Added to your campaign: an <b>Invite Brands</b> step, and <b>Who pays what?</b> in
+          Rewards.
         </p>
       )}
       {!checked && invitedBrandCount > 0 && (
         <p className="text-destructive text-xs" role="status">
-          Saving with this off removes the {invitedBrandCount === 1 ? "brand" : `${invitedBrandCount} brands`} you
-          invited.
+          Saving with this off removes the{" "}
+          {invitedBrandCount === 1 ? "brand" : `${invitedBrandCount} brands`} you invited.
         </p>
       )}
     </div>

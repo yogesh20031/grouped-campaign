@@ -112,7 +112,9 @@ export function LaunchCampaignDialog({ campaignId, canLaunch }: LaunchCampaignDi
               aria-invalid={Boolean(failure?.fields.name)}
               dataTestId="campaign-name-input"
             />
-            {failure?.fields.name && <FieldError dataTestId="campaign-name-error">{failure.fields.name}</FieldError>}
+            {failure?.fields.name && (
+              <FieldError dataTestId="campaign-name-error">{failure.fields.name}</FieldError>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -139,7 +141,9 @@ export function LaunchCampaignDialog({ campaignId, canLaunch }: LaunchCampaignDi
                 dataTestId="start-datetime-input"
               />
               {failure?.fields.startDate && (
-                <FieldError dataTestId="start-datetime-error">{failure.fields.startDate}</FieldError>
+                <FieldError dataTestId="start-datetime-error">
+                  {failure.fields.startDate}
+                </FieldError>
               )}
             </div>
           )}
@@ -148,11 +152,16 @@ export function LaunchCampaignDialog({ campaignId, canLaunch }: LaunchCampaignDi
             <FieldLabel dataTestId="content-due-by-label">Content due by</FieldLabel>
             <Select
               value={contentDueBy}
-              onValueChange={(value) => setContentDueBy(pickEnum(value, CONTENT_DUE_BY) ?? contentDueBy)}
+              onValueChange={(value) =>
+                setContentDueBy(pickEnum(value, CONTENT_DUE_BY) ?? contentDueBy)
+              }
               dataTestId="content-due-by-select"
             >
               <SelectTrigger className="w-full" dataTestId="content-due-by-trigger">
-                <SelectValue placeholder="Select when content is due" dataTestId="content-due-by-value" />
+                <SelectValue
+                  placeholder="Select when content is due"
+                  dataTestId="content-due-by-value"
+                />
               </SelectTrigger>
               <SelectContent dataTestId="content-due-by-options">
                 {CONTENT_DUE_BY.map((option) => (

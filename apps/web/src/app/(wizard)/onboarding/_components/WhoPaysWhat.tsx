@@ -33,7 +33,8 @@ export function WhoPaysWhat({
   onOrganizerShareChange,
 }: WhoPaysWhatProps) {
   const brandCount = invitedBrandNames.length;
-  const percentOf = (cents: number) => (totalCents === 0 ? 0 : Math.round((cents / totalCents) * 100));
+  const percentOf = (cents: number) =>
+    totalCents === 0 ? 0 : Math.round((cents / totalCents) * 100);
 
   if (brandCount === 0) {
     return (
@@ -82,8 +83,9 @@ export function WhoPaysWhat({
               })}
             </div>
             <p className="text-muted-foreground text-xs">
-              The rest is split equally between your {brandCount > 1 ? `${brandCount} partners` : "partner"}. They
-              see their share before they accept.
+              The rest is split equally between your{" "}
+              {brandCount > 1 ? `${brandCount} partners` : "partner"}. They see their share before
+              they accept.
             </p>
           </div>
         ) : (

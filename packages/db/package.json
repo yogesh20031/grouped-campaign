@@ -8,9 +8,11 @@
     "generate": "prisma generate",
     "build": "prisma generate",
     "db:start": "tsx scripts/dev-db.ts",
+    "demo": "tsx scripts/demo.ts",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/seed-demo.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

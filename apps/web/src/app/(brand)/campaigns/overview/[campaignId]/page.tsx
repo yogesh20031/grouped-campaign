@@ -35,8 +35,8 @@ export default async function OverviewPage({ params }: OverviewPageProps) {
   return (
     <div className="space-y-6 pb-10">
       <StatRow stats={stats} />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="p-4 sm:p-6 lg:col-span-2">
+      <div className="grid gap-6 @4xl:grid-cols-3">
+        <Card className="p-4 sm:p-6 @4xl:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="font-medium">Video Review</h2>
             <Button asChild variant="link" dataTestId="view-all-videos">

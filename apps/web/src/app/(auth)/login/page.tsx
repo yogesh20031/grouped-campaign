@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { UserRole } from "@gc/shared";
 
 import { invitationAuthPath, invitationLine, loadInvitationPreview } from "@/lib/invitation";
 import { getSessionUser, homePathFor } from "@/lib/session";
@@ -18,16 +21,31 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="brand-auth">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Welcome back</h1>
         <p className="text-muted-foreground text-sm" data-testid="login-subtitle">
           {invitation
             ? `${invitationLine(invitation)} Log in to see the invite and join.`
-            : "Log in to your Veel account."}
+            : "Log in to your brand account."}
         </p>
       </div>
-      <LoginForm invitationToken={token} invitedEmail={invitation?.email ?? ""} />
+      <LoginForm
+        role={UserRole.BUSINESS}
+        invitationToken={token}
+        defaultEmail={invitation?.email ?? ""}
+        footer={
+          <>
+            New brand on Veel?{" "}
+            <Link
+              href={token ? `/sign-up?invitation=${token}` : "/sign-up"}
+              className="text-primary font-medium"
+            >
+              Sign up
+            </Link>
+          </>
+        }
+      />
     </div>
   );
 }

@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { UserRole } from "@gc/shared";
 
 import { invitationAuthPath, invitationLine, loadInvitationPreview } from "@/lib/invitation";
 import { getSessionUser, homePathFor } from "@/lib/session";
@@ -18,17 +21,32 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="brand-auth">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Create your account</h1>
         <p className="text-muted-foreground text-sm" data-testid="sign-up-subtitle">
           {invitation
             ? `${invitationLine(invitation)} Create your account to see the invite and join.`
-            : "Sign up as a brand or as a creator."}
+            : "Create your brand account. Creators sign up on the phone."}
         </p>
       </div>
       {/* The invite can only be accepted from the invited address, so it's filled in and locked. */}
-      <SignUpForm invitationToken={token} invitedEmail={invitation?.email ?? ""} />
+      <SignUpForm
+        role={UserRole.BUSINESS}
+        invitationToken={token}
+        invitedEmail={invitation?.email ?? ""}
+        footer={
+          <>
+            Already have a brand account?{" "}
+            <Link
+              href={token ? `/login?invitation=${token}` : "/login"}
+              className="text-primary font-medium"
+            >
+              Log in
+            </Link>
+          </>
+        }
+      />
     </div>
   );
 }

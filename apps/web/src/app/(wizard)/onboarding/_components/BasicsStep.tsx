@@ -31,9 +31,12 @@ const NICHE_OPTIONS = CREATOR_NICHES.map((niche) => ({ id: niche, name: niche })
 
 export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
   const [basics, setBasics] = useState<BasicsStepInput>(campaign.basics);
-  const update = (patch: Partial<BasicsStepInput>) => setBasics((current) => ({ ...current, ...patch }));
+  const update = (patch: Partial<BasicsStepInput>) =>
+    setBasics((current) => ({ ...current, ...patch }));
 
-  const invitedBrandCount = campaign.brands.filter((brand) => brand.role === CampaignBrandRole.PARTNER).length;
+  const invitedBrandCount = campaign.brands.filter(
+    (brand) => brand.role === CampaignBrandRole.PARTNER,
+  ).length;
 
   const handleUsageRightChange = (usageRight: UsageRight) =>
     update({
@@ -66,13 +69,19 @@ export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
         <StepField
           label="I'm Promoting"
           testId="promotion-type"
-          hint={basics.isGrouped ? "Each brand in the video is a place the creator visits." : undefined}
+          hint={
+            basics.isGrouped ? "Each brand in the video is a place the creator visits." : undefined
+          }
         >
           <PromotionTypeField basics={basics} onChange={update} />
         </StepField>
 
         <StepField label="Campaign Niche" testId="campaign-niche">
-          <NicheField niches={NICHE_OPTIONS} value={basics.niches} onChange={(niches) => update({ niches })} />
+          <NicheField
+            niches={NICHE_OPTIONS}
+            value={basics.niches}
+            onChange={(niches) => update({ niches })}
+          />
         </StepField>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -89,7 +98,10 @@ export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
         </div>
 
         <StepField label="Tell us about your campaign" testId="campaign-description">
-          <DescriptionField value={basics.description} onChange={(description) => update({ description })} />
+          <DescriptionField
+            value={basics.description}
+            onChange={(description) => update({ description })}
+          />
         </StepField>
       </div>
     </WizardStepFrame>

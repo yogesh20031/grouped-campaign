@@ -27,8 +27,16 @@ const PAYMENT_TYPES = [RewardPaymentType.FIXED, RewardPaymentType.CUSTOM] as con
 const SPLIT_MODES = [SplitMode.EQUAL, SplitMode.CUSTOM] as const;
 
 const PAYMENT_OPTIONS = [
-  { value: RewardPaymentType.FIXED, label: "Cash per Video", description: "Applied to all creators" },
-  { value: RewardPaymentType.CUSTOM, label: "Customize per creator", description: "Set a reward for each creator" },
+  {
+    value: RewardPaymentType.FIXED,
+    label: "Cash per Video",
+    description: "Applied to all creators",
+  },
+  {
+    value: RewardPaymentType.CUSTOM,
+    label: "Customize per creator",
+    description: "Set a reward for each creator",
+  },
 ] as const;
 
 export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
@@ -41,7 +49,8 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
     splitMode: pickEnum(campaign.rewards.splitMode, SPLIT_MODES) ?? SplitMode.EQUAL,
     organizerShareCents: campaign.rewards.organizerShareCents,
   }));
-  const update = (patch: Partial<RewardsStepInput>) => setRewards((current) => ({ ...current, ...patch }));
+  const update = (patch: Partial<RewardsStepInput>) =>
+    setRewards((current) => ({ ...current, ...patch }));
 
   const isFixed = rewards.paymentType === RewardPaymentType.FIXED;
   const rewardFor = (creatorUserId: string) =>
@@ -56,7 +65,11 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
   });
 
   return (
-    <WizardStepFrame campaign={campaign} step="rewards" save={() => saveRewardsAction(campaign.id, rewards)}>
+    <WizardStepFrame
+      campaign={campaign}
+      step="rewards"
+      save={() => saveRewardsAction(campaign.id, rewards)}
+    >
       <div className="space-y-8">
         <StepField
           label="Choose rewards for this campaign"
@@ -79,7 +92,9 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
               label="Cash per Video"
               className="max-w-xs"
               cents={rewards.fixedRewardCents}
-              invalid={rewards.fixedRewardCents > 0 && rewards.fixedRewardCents < MIN_CASH_REWARD_CENTS}
+              invalid={
+                rewards.fixedRewardCents > 0 && rewards.fixedRewardCents < MIN_CASH_REWARD_CENTS
+              }
               onChange={(fixedRewardCents) => update({ fixedRewardCents })}
             />
           </StepField>
@@ -93,7 +108,10 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
                   cents={rewardFor(creator.creatorUserId)}
                   onChange={(cents) =>
                     update({
-                      customRewardCents: { ...rewards.customRewardCents, [creator.creatorUserId]: cents },
+                      customRewardCents: {
+                        ...rewards.customRewardCents,
+                        [creator.creatorUserId]: cents,
+                      },
                     })
                   }
                 />
@@ -104,7 +122,8 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
 
         {campaign.creators.length === 0 && (
           <p className="text-muted-foreground text-sm">
-            You haven&apos;t picked any creators yet. Go back to Creator Preferences to choose who makes the videos.
+            You haven&apos;t picked any creators yet. Go back to Creator Preferences to choose who
+            makes the videos.
           </p>
         )}
 
@@ -112,7 +131,8 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
           <div>
             <p className="text-sm font-semibold">Total creator fee</p>
             <p className="text-muted-foreground text-xs">
-              {campaign.creators.length} creator{campaign.creators.length === 1 ? "" : "s"}, one video each
+              {campaign.creators.length} creator{campaign.creators.length === 1 ? "" : "s"}, one
+              video each
             </p>
           </div>
           <p className="text-xl font-semibold" data-testid="total-creator-fee">

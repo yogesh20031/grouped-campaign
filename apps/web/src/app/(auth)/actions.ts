@@ -9,6 +9,7 @@ import type { SessionUser } from "@gc/shared";
 import { apiFetch } from "@/lib/api";
 import { homePathFor } from "@/lib/session";
 import { clearSession, setSession } from "@/lib/session-cookie";
+import { loginPath, surfacePath } from "@/lib/surface";
 
 import type { AuthFormState } from "./form-state";
 
@@ -30,7 +31,15 @@ const afterAuthPath = (user: SessionUser, invitationToken: string) =>
     ? `/invitation/${invitationToken}`
     : homePathFor(user);
 
-export async function loginAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
+const wrongFormMessage = (role: string) =>
+  role === UserRole.CREATOR
+    ? "This is a creator account. Log in on the phone on the right."
+    : "This is a brand account. Log in with the brand form.";
+
+export async function loginAction(
+  _previous: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
   const parsed = loginSchema.safeParse({
     email: text(formData, "email"),
     password: text(formData, "password"),
@@ -44,11 +53,22 @@ export async function loginAction(_previous: AuthFormState, formData: FormData):
   });
   if (!result.ok) return { message: result.message, fields: result.fields };
 
+  // Brands and creators log in on different forms. This only points people to the right one;
+  // each account is still checked by the API, so skipping it gains nothing.
+  const { user } = result.data;
+  const formRole = text(formData, "role");
+  if (formRole && user.role !== formRole) {
+    return { message: wrongFormMessage(user.role), fields: {} };
+  }
+
   await setSession(result.data.token);
-  redirect(afterAuthPath(result.data.user, text(formData, "invitationToken")));
+  redirect(await surfacePath(afterAuthPath(user, text(formData, "invitationToken"))));
 }
 
-export async function signUpAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
+export async function signUpAction(
+  _previous: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
   const role = text(formData, "role");
   const invitationToken = text(formData, "invitationToken");
   const common = {
@@ -85,10 +105,10 @@ export async function signUpAction(_previous: AuthFormState, formData: FormData)
   if (!result.ok) return { message: result.message, fields: result.fields };
 
   await setSession(result.data.token);
-  redirect(afterAuthPath(result.data.user, invitationToken));
+  redirect(await surfacePath(afterAuthPath(result.data.user, invitationToken)));
 }
 
 export async function logoutAction() {
   await clearSession();
-  redirect("/login");
+  redirect(await loginPath());
 }

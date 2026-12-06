@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { useActionState, useState } from "react";
 
 import { BUSINESS_CATEGORIES, CREATOR_NICHES, CREATOR_PLATFORMS, UserRole } from "@gc/shared";
 import {
   Button,
-  cn,
   FieldError,
   FieldLabel,
   Select,
@@ -24,44 +23,28 @@ import { ChoiceChips } from "./ChoiceChips";
 import { FormMessage } from "./FormMessage";
 import { TextField } from "./TextField";
 
-const ROLE_OPTIONS = [
-  {
-    value: UserRole.BUSINESS,
-    title: "Brand",
-    description: "Create campaigns and work with creators",
-  },
-  { value: UserRole.CREATOR, title: "Creator", description: "Make videos for brands and get paid" },
-];
+type SignUpFormProps = {
+  role: UserRole;
+  footer: ReactNode;
+  invitationToken?: string;
+  invitedEmail?: string;
+};
 
-type SignUpFormProps = { invitationToken: string; invitedEmail?: string };
-
-export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormProps) {
+export function SignUpForm({
+  role,
+  footer,
+  invitationToken = "",
+  invitedEmail = "",
+}: SignUpFormProps) {
   const [state, formAction, isPending] = useActionState(signUpAction, EMPTY_FORM_STATE);
-  const [role, setRole] = useState<UserRole>(UserRole.BUSINESS);
   const [category, setCategory] = useState("");
-  const isInvited = invitationToken !== "";
   const hasInvitedEmail = invitedEmail !== "";
-  const loginHref = isInvited ? `/login?invitation=${invitationToken}` : "/login";
 
   return (
     <form onSubmit={submitWithoutReset(formAction)} className="space-y-5" noValidate>
       <input type="hidden" name="role" value={role} />
       <input type="hidden" name="invitationToken" value={invitationToken} />
       <FormMessage message={state.message} />
-
-      {!isInvited && (
-        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="I am a">
-          {ROLE_OPTIONS.map((option) => (
-            <RoleOption
-              key={option.value}
-              title={option.title}
-              description={option.description}
-              isSelected={role === option.value}
-              onSelect={() => setRole(option.value)}
-            />
-          ))}
-        </div>
-      )}
 
       <TextField
         name="fullName"
@@ -163,37 +146,7 @@ export function SignUpForm({ invitationToken, invitedEmail = "" }: SignUpFormPro
       >
         {isPending ? "Creating account..." : "Create account"}
       </Button>
-      <p className="text-muted-foreground text-center text-sm">
-        Already have an account?{" "}
-        <Link href={loginHref} className="text-primary font-medium">
-          Log in
-        </Link>
-      </p>
+      <p className="text-muted-foreground text-center text-sm">{footer}</p>
     </form>
-  );
-}
-
-type RoleOptionProps = {
-  title: string;
-  description: string;
-  isSelected: boolean;
-  onSelect: () => void;
-};
-
-function RoleOption({ title, description, isSelected, onSelect }: RoleOptionProps) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={isSelected}
-      onClick={onSelect}
-      className={cn("rounded-xl border p-4 text-left transition-colors", {
-        "border-primary bg-primary/5": isSelected,
-        "border-border hover:border-primary/40": !isSelected,
-      })}
-    >
-      <span className="block font-medium">{title}</span>
-      <span className="text-muted-foreground block text-xs">{description}</span>
-    </button>
   );
 }

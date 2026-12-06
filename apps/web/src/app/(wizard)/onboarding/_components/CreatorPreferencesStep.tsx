@@ -19,7 +19,9 @@ type CreatorPreferencesStepProps = {
 };
 
 export function CreatorPreferencesStep({ campaign, creators }: CreatorPreferencesStepProps) {
-  const [selectedIds, setSelectedIds] = useState(() => campaign.creators.map((creator) => creator.creatorUserId));
+  const [selectedIds, setSelectedIds] = useState(() =>
+    campaign.creators.map((creator) => creator.creatorUserId),
+  );
   const [search, setSearch] = useState("");
   const [niche, setNiche] = useState<string | null>(null);
 
@@ -56,7 +58,10 @@ export function CreatorPreferencesStep({ campaign, creators }: CreatorPreference
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative sm:max-w-xs sm:flex-1">
-              <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+              <Search
+                className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                aria-hidden
+              />
               <Input
                 type="search"
                 value={search}

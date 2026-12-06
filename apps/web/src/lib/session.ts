@@ -6,6 +6,7 @@ import type { SessionUser } from "@gc/shared";
 
 import { apiFetch } from "./api";
 import { getToken } from "./session-cookie";
+import { loginPath, surfacePath } from "./surface";
 
 // cache() makes layouts and pages in one request share a single /me call.
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
@@ -20,14 +21,14 @@ export const homePathFor = (user: SessionUser) =>
 
 export async function requireBrand() {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (!user.business) redirect(homePathFor(user));
+  if (!user) redirect(await loginPath());
+  if (!user.business) redirect(await surfacePath(homePathFor(user)));
   return { user, business: user.business };
 }
 
 export async function requireCreator() {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (!user.creator) redirect(homePathFor(user));
+  if (!user) redirect(await loginPath());
+  if (!user.creator) redirect(await surfacePath(homePathFor(user)));
   return { user, creator: user.creator };
 }

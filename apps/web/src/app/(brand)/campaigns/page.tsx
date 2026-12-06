@@ -44,7 +44,7 @@ export default async function CampaignsPage({ searchParams }: CampaignsPageProps
           {shown.length > 0 && search.view === "list" && <CampaignTableView campaigns={shown} />}
           {shown.length > 0 && search.view === "grid" && (
             <ul
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+              className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4"
               aria-label="Your campaigns"
             >
               {shown.map((campaign) => (
