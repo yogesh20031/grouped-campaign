@@ -58,8 +58,8 @@ export function RejectionDialog({ videoId }: { videoId: string }) {
         <DialogHeader>
           <DialogTitle>Reject Video</DialogTitle>
           <DialogDescription>
-            Select the reason(s) for rejecting this video. Rejecting ends it for every brand in this
-            campaign, and the creator isn&apos;t paid.
+            Select the reason(s) for rejecting this video. It&apos;s rejected for every brand in
+            this campaign, and the creator can upload a new version for everyone to review again.
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-3">

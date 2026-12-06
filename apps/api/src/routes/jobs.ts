@@ -34,7 +34,9 @@ const OPEN_CAMPAIGN_STATUSES: CampaignStatus[] = [CampaignStatus.SCHEDULED, Camp
 const WORKING_STATUSES: CampaignCreatorStatus[] = [
   CampaignCreatorStatus.ACTIVE,
   CampaignCreatorStatus.IN_PROGRESS,
+  CampaignCreatorStatus.REJECTED,
 ];
+const REUPLOAD_STATUSES: JobVideo["reviewStatus"][] = ["REVISION", "REJECTED"];
 
 const jobInclude = {
   campaign: {
@@ -158,11 +160,11 @@ async function toJob(row: JobRow, storage: VideoStorage | null): Promise<Creator
       }
     : null;
 
-  // A creator uploads once after accepting, and again only when a brand asks for a revision.
+  // A creator uploads once after accepting, and again when a brand asks for a revision or rejects it.
   const canUpload =
     WORKING_STATUSES.includes(row.status) &&
     OPEN_CAMPAIGN_STATUSES.includes(campaign.status) &&
-    (video === null || video.reviewStatus === "REVISION");
+    (video === null || REUPLOAD_STATUSES.includes(video.reviewStatus));
 
   return {
     id: row.id,

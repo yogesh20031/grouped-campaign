@@ -200,7 +200,7 @@ describe("brand video review", () => {
     expect((await review(organizer)).body.video.canRequestRevision).toBe(true);
   });
 
-  it("rejects for every brand with reasons, and ends the creator's job", async () => {
+  it("rejects for every brand with reasons, and lets the creator upload a new version", async () => {
     expect((await act(bella, "reject", { reasons: [] })).status).toBe(400);
     expect((await act(bella, "reject", { reasons: ["OTHERS"] })).status).toBe(400);
 
@@ -221,12 +221,36 @@ describe("brand video review", () => {
     expect((await act(organizer, "approve")).status).toBe(409);
     expect(await creatorJob()).toMatchObject({
       status: "REJECTED",
-      canUpload: false,
+      canUpload: true,
       video: { reviewStatus: "REJECTED", rejection: { brandName: BELLA.name } },
     });
 
     const list = await call(app, "GET", `/campaigns/${campaignId}/videos`, organizer);
     expect(list.body.videos[0].status).toBe("REJECTED");
+
+    await uploadVersion();
+    expect(await creatorJob()).toMatchObject({
+      status: "IN_PROGRESS",
+      canUpload: false,
+      video: { version: 2, reviewStatus: "PENDING", rejection: null },
+    });
+    const again = (await review(organizer)).body.video;
+    expect(again).toMatchObject({
+      version: 2,
+      status: "PENDING",
+      canApprove: true,
+      rejection: null,
+    });
+    expect(again.revisionHistory).toMatchObject([
+      {
+        kind: "REJECTION",
+        brandName: BELLA.name,
+        message: "Poor video or audio quality, Others. The shop is closed in the video.",
+        reviewedVersion: 1,
+        answer: { version: 2 },
+      },
+    ]);
+    expect((await review(bella)).body.video.canRequestRevision).toBe(true);
   });
 
   it("can't reject once another brand has approved", async () => {

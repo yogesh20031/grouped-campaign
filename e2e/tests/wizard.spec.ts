@@ -424,6 +424,13 @@ test("a brand rejects a video with reasons and the creator sees why", async ({ p
   await expect(job.getByTestId("video-rejection")).toContainText(
     "The stall is closed in the video.",
   );
+  await job.getByTestId("video-file-input").setInputFiles({
+    name: "market-v2.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("the second take, with the stall open"),
+  });
+  await expect(job.getByTestId("video-review-status")).toHaveText("Waiting for review");
+  await expect(job.getByTestId("submitted-video")).toContainText("Version 2");
   await expect(job.getByTestId("upload-video")).toHaveCount(0);
 });
 

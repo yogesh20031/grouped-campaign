@@ -173,7 +173,7 @@ export async function reviewRoutes(
         reasons,
         message: reasons.includes("OTHERS") ? otherReason : "",
       });
-      // One brand rejecting ends the video for the whole group, so the creator's job ends too.
+      // One brand rejecting rejects this version for the whole group; the creator can upload a new one.
       await tx.campaignCreator.update({
         where: { id: video.campaignCreatorId },
         data: { status: CampaignCreatorStatus.REJECTED },

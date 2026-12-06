@@ -168,17 +168,28 @@ export async function toVideoReview(
   const brandById = new Map(video.campaign.brands.map((brand) => [brand.id, brand]));
   const playbackOf = async (key: string) => (storage ? storage.downloadUrl(key) : null);
 
+  // Revision requests and rejections both ask the creator for a new version, so both are history.
   const revisionHistory = await Promise.all(
     video.reviews
-      .filter((review) => review.action === VideoReviewAction.REVISION)
+      .filter(
+        (review) =>
+          review.action === VideoReviewAction.REVISION ||
+          (review.action === VideoReviewAction.REJECTED && review.videoVersionId !== latest.id),
+      )
       .map(async (review) => {
+        const isRejection = review.action === VideoReviewAction.REJECTED;
         const reviewedVersion = review.videoVersion.version;
         const answer = video.versions.find((version) => version.version === reviewedVersion + 1);
         const brand = brandById.get(review.campaignBrandId);
         return {
           id: review.id,
+          kind: isRejection ? ("REJECTION" as const) : ("REVISION" as const),
           brandName: brand ? brandNameOf(brand) : "A brand",
-          message: review.message,
+          message: isRejection
+            ? [review.reasons.map(rejectionReasonLabel).join(", "), review.message]
+                .filter(Boolean)
+                .join(". ")
+            : review.message,
           requestedAt: review.updatedAt.toISOString(),
           reviewedVersion,
           answer: answer

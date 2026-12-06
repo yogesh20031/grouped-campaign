@@ -106,6 +106,7 @@ export const videoReviewSchema = z.object({
   revisionHistory: z.array(
     z.object({
       id: z.string(),
+      kind: z.enum(["REVISION", "REJECTION"]),
       brandName: z.string(),
       message: z.string(),
       requestedAt: z.string(),

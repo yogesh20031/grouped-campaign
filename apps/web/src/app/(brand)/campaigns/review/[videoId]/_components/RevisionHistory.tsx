@@ -16,8 +16,12 @@ export function RevisionHistory({ revisions }: { revisions: Revision[] }) {
     <section className="space-y-4" aria-label="Revision history">
       <h3 className="text-lg font-semibold">Revision History</h3>
       <ol className="border-border space-y-6 border-l pl-6">
-        {revisions.map((revision, index) => (
-          <RevisionItem key={revision.id} revision={revision} label={revisionLabel(index)} />
+        {revisions.map((revision) => (
+          <RevisionItem
+            key={revision.id}
+            revision={revision}
+            label={labelOf(revision, revisions)}
+          />
         ))}
       </ol>
     </section>
@@ -31,13 +35,14 @@ function RevisionItem({ revision, label }: { revision: Revision; label: string }
       <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
         <Clock className="size-3.5" aria-hidden />
         {dayjs(revision.requestedAt).format("MMM DD, YYYY h:mm A")}
-        <Badge variant="secondary">{label}</Badge>
+        <Badge variant={revision.kind === "REJECTION" ? "destructive" : "secondary"}>{label}</Badge>
         <span>
           · {revision.brandName} on version {revision.reviewedVersion}
         </span>
       </div>
       <p className="text-sm whitespace-pre-line">
-        Revision requested: {revision.message || "No additional message provided."}
+        {revision.kind === "REJECTION" ? "Rejected" : "Revision requested"}:{" "}
+        {revision.message || "No additional message provided."}
       </p>
       {revision.answer?.playbackUrl && (
         <WatchVideoButton
@@ -49,4 +54,11 @@ function RevisionItem({ revision, label }: { revision: Revision; label: string }
       )}
     </li>
   );
+}
+
+// Only revision requests are numbered, since they count toward each brand's limit of three.
+function labelOf(revision: Revision, revisions: Revision[]) {
+  if (revision.kind === "REJECTION") return "Rejected";
+  const requests = revisions.filter((entry) => entry.kind === "REVISION");
+  return revisionLabel(requests.indexOf(revision));
 }
