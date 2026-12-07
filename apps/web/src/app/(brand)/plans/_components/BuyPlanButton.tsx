@@ -21,7 +21,7 @@ export function BuyPlanButton({ planType, planName, next, isCurrent }: BuyPlanBu
   return (
     <div className="space-y-2">
       <Button
-        className="w-full rounded-full"
+        className="rounded-full px-6"
         onClick={buy}
         disabled={isPending || isCurrent}
         dataTestId={`buy-plan-${planType}`}

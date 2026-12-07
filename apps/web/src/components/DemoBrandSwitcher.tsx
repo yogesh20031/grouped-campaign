@@ -18,6 +18,8 @@ import {
 
 import { fetchDemoBrandPlansAction, switchBrandAction } from "@/lib/demo-actions";
 
+import { WorkspaceIdentity } from "./WorkspaceIdentity";
+
 type DemoBrand = { email: string; name: string };
 
 type DemoBrandSwitcherProps = {
@@ -41,14 +43,17 @@ export function DemoBrandSwitcher({ currentName, brands }: DemoBrandSwitcherProp
     <DropdownMenu dataTestId="demo-brand-switcher" onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger
         dataTestId="demo-brand-switcher-trigger"
-        className="hover:bg-sidebar-accent flex min-w-0 flex-1 items-center gap-1 rounded-md px-1 py-1 text-left text-sm font-medium group-data-[collapsible=icon]:hidden"
+        className="hover:bg-sidebar-accent -mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:p-0"
       >
-        <span className="truncate">{isSwitching ? "Switching…" : currentName}</span>
-        <HugeiconsIcon icon={ArrowDown01Icon} className="size-4 shrink-0" />
+        <WorkspaceIdentity name={isSwitching ? "Switching…" : currentName} />
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          className="text-muted-foreground size-4 shrink-0 group-data-[collapsible=icon]:hidden"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         dataTestId="demo-brand-switcher-menu"
-        side="top"
+        side="bottom"
         align="start"
         className="w-64"
       >

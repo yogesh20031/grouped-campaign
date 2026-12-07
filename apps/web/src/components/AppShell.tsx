@@ -9,15 +9,21 @@ import type { NavEntry } from "./nav-sections";
 import { SideNav } from "./SideNav";
 
 type AppShellProps = {
-  name: string;
+  workspaceName: string;
+  userName: string;
   sections: NavEntry[];
   children: ReactNode;
 };
 
-export function AppShell({ name, sections, children }: AppShellProps) {
+export function AppShell({ workspaceName, userName, sections, children }: AppShellProps) {
   return (
     <SidebarProvider>
-      <SideNav name={name} entries={sections} demoBrands={isDemoMode ? DEMO_BRANDS : undefined} />
+      <SideNav
+        workspaceName={workspaceName}
+        userName={userName}
+        entries={sections}
+        demoBrands={isDemoMode ? DEMO_BRANDS : undefined}
+      />
       <SidebarInset>
         <header className="border-border flex h-14 items-center border-b px-4 lg:hidden">
           <SidebarTrigger dataTestId="mobile-menu" aria-label="Open menu" />

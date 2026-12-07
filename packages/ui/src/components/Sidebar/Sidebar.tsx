@@ -178,12 +178,15 @@ function Sidebar({
   variant = "sidebar",
   collapsible = "offcanvas",
   className,
+  innerClassName,
   children,
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  /** Extra classes for the inner panel, e.g. to drop its rounded card look for a flush sidebar. */
+  innerClassName?: string;
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
   const isClient = useIsClient();
@@ -293,6 +296,7 @@ function Sidebar({
             "bg-card border-border flex h-full w-full flex-col overflow-visible rounded-4xl border",
             "shadow-[0_1px_2px_rgb(0_0_0/0.04)]",
             state === "collapsed" ? "gap-4 px-2 py-3" : "gap-4 px-3 py-4",
+            innerClassName,
           )}
         >
           {children}

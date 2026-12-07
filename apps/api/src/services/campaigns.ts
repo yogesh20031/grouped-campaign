@@ -2,6 +2,7 @@ import {
   BusinessPlanType,
   CampaignBrandRole,
   CampaignBrandStatus,
+  CreatorPlanType,
   prisma,
   RewardPaymentType,
 } from "@gc/db";
@@ -133,6 +134,7 @@ export function serializeCampaign(campaign: CampaignWithRelations): CampaignDeta
       rating: creator.creatorProfile?.rating ?? 0,
       videoCount: creator.creatorProfile?.videoCount ?? 0,
       avatarUrl: creator.creatorProfile?.avatarUrl ?? null,
+      planType: creator.creatorProfile?.planType ?? CreatorPlanType.FREE,
       rewardCents,
       status,
     })),

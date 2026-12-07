@@ -1,8 +1,9 @@
-import { Check, Star, Users, Video } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
+import Image from "next/image";
 
-import { Avatar, AvatarFallback, AvatarImage, Badge, cn } from "@gc/ui";
-
+import { CreatorPlanType } from "@gc/shared";
 import type { CreatorDirectoryItem } from "@gc/shared";
+import { Badge, cn } from "@gc/ui";
 
 import { initialsOf } from "@/helpers";
 
@@ -13,8 +14,8 @@ type CreatorCardProps = {
   onToggle: () => void;
 };
 
-// Past three, niche badges wrap onto extra lines and cards in the same row stop lining up.
-const MAX_VISIBLE_NICHES = 3;
+// Two chips fit beside the photo on one line; the rest collapse into a "+N".
+const MAX_VISIBLE_NICHES = 2;
 
 export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCardProps) {
   const visibleNiches = creator.niches.slice(0, MAX_VISIBLE_NICHES);
@@ -28,7 +29,7 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
       onClick={onToggle}
       data-testid={`creator-card-${creator.displayName}`}
       className={cn(
-        "flex h-full w-full flex-col gap-4 rounded-2xl border p-4 text-left transition-colors",
+        "flex h-full w-full gap-4 rounded-2xl border p-4 text-left transition-colors",
         "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
         "disabled:cursor-not-allowed disabled:opacity-50",
         selected
@@ -36,49 +37,75 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
           : "border-border bg-card hover:border-foreground/20",
       )}
     >
-      <div className="flex items-center gap-3">
-        <Avatar className="size-11 shrink-0">
-          {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
-          <AvatarFallback>{initialsOf(creator.displayName)}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{creator.displayName}</p>
-          <p className="text-muted-foreground truncate text-xs">
-            {[creator.location, ...creator.platforms].filter(Boolean).join(" · ")}
-          </p>
+      <CreatorPortrait name={creator.displayName} avatarUrl={creator.avatarUrl} />
+
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="flex items-center gap-1.5">
+              <span className="truncate text-base font-semibold">{creator.displayName}</span>
+              {creator.planType === CreatorPlanType.PRO && (
+                <Badge variant="primarySoft" className="px-1.5 py-0 text-[0.625rem]">
+                  PRO
+                </Badge>
+              )}
+            </p>
+            {creator.location && (
+              <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                <MapPin className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{creator.location}</span>
+              </p>
+            )}
+          </div>
+          <SelectionBox selected={selected} />
         </div>
-        <SelectionIndicator selected={selected} />
-      </div>
 
-      {creator.bio && <p className="text-muted-foreground line-clamp-2 text-sm">{creator.bio}</p>}
+        {visibleNiches.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {visibleNiches.map((niche) => (
+              <span key={niche} className="border-border rounded-lg border px-2 py-0.5 text-xs">
+                {niche}
+              </span>
+            ))}
+            {hiddenNicheCount > 0 && (
+              <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+                +{hiddenNicheCount}
+              </span>
+            )}
+          </div>
+        )}
 
-      {visibleNiches.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {visibleNiches.map((niche) => (
-            <Badge key={niche} variant="secondary">
-              {niche}
-            </Badge>
-          ))}
-          {hiddenNicheCount > 0 && <Badge variant="outline">+{hiddenNicheCount}</Badge>}
-        </div>
-      )}
-
-      <div className="mt-auto flex items-center gap-4 border-t pt-3 text-xs text-muted-foreground">
-        <CreatorStat icon={Star} label={creator.rating.toFixed(1)} />
-        {creator.followerRange && <CreatorStat icon={Users} label={creator.followerRange} />}
-        <CreatorStat icon={Video} label={`${creator.videoCount} videos`} />
+        <dl className="border-border mt-auto grid grid-cols-3 gap-2 border-t pt-3">
+          <CreatorStat label="Followers" value={creator.followerRange || "–"} />
+          <CreatorStat label="Rating" value={creator.rating.toFixed(1)} />
+          <CreatorStat label="Videos" value={String(creator.videoCount)} />
+        </dl>
       </div>
     </button>
   );
 }
 
+// A tall photo, or the initials on a brand-coloured tile when the creator has none.
+function CreatorPortrait({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
+  return (
+    <span className="bg-primary/80 text-primary-foreground relative flex aspect-[2/3] w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl text-3xl font-medium sm:w-28">
+      {avatarUrl ? (
+        // Avatars can come from any host, so skip the optimiser rather than allow-list every domain.
+        <Image src={avatarUrl} alt="" fill sizes="112px" unoptimized className="object-cover" />
+      ) : (
+        initialsOf(name).charAt(0)
+      )}
+    </span>
+  );
+}
+
 // Always rendered so the header doesn't shift when a creator is toggled.
-function SelectionIndicator({ selected }: { selected: boolean }) {
+function SelectionBox({ selected }: { selected: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+        "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
         selected ? "border-primary bg-primary text-primary-foreground" : "border-border",
       )}
     >
@@ -87,11 +114,11 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
   );
 }
 
-function CreatorStat({ icon: Icon, label }: { icon: typeof Star; label: string }) {
+function CreatorStat({ label, value }: { label: string; value: string }) {
   return (
-    <span className="flex items-center gap-1">
-      <Icon className="size-3.5" aria-hidden />
-      {label}
-    </span>
+    <div className="min-w-0">
+      <dt className="text-muted-foreground truncate text-[0.6875rem]">{label}</dt>
+      <dd className="truncate text-sm font-semibold">{value}</dd>
+    </div>
   );
 }

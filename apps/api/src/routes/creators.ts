@@ -39,6 +39,7 @@ export async function creatorRoutes(app: FastifyInstance) {
         rating: profile.rating,
         videoCount: profile.videoCount,
         avatarUrl: profile.avatarUrl,
+        planType: profile.planType,
       })),
     };
   });

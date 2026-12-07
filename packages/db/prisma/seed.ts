@@ -129,7 +129,17 @@ const passwordHash = await hash(password);
 for (const brand of BRANDS) {
   await prisma.user.upsert({
     where: { email: brand.email },
-    update: { business: { update: { location: brand.location } } },
+    // The plan is reapplied on every seed so each demo starts from the seeded plans (Brew Lab on Pro),
+    // even on a database seeded before. A plan bought during a demo is undone by the next seed.
+    update: {
+      business: {
+        update: {
+          location: brand.location,
+          planType: brand.planType,
+          planActivatedAt: brand.planType === BusinessPlanType.FREE ? null : new Date(),
+        },
+      },
+    },
     create: {
       email: brand.email,
       fullName: brand.fullName,

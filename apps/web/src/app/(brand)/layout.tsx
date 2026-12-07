@@ -5,9 +5,9 @@ import { BRAND_NAV } from "@/components/nav-sections";
 import { requireBrand } from "@/lib/session";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
-  const { business } = await requireBrand();
+  const { user, business } = await requireBrand();
   return (
-    <AppShell name={business.name} sections={BRAND_NAV}>
+    <AppShell workspaceName={business.name} userName={user.fullName} sections={BRAND_NAV}>
       {children}
     </AppShell>
   );

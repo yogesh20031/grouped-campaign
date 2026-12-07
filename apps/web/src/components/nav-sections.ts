@@ -1,5 +1,6 @@
 import {
-  AiMagicIcon,
+  BinocularsIcon,
+  DrawingCompassIcon,
   Album02Icon,
   BrushIcon,
   Calendar03Icon,
@@ -8,7 +9,6 @@ import {
   DashboardSpeed01Icon,
   DashboardSquare01Icon,
   FolderVideoIcon,
-  LaptopVideoIcon,
   LayoutGridIcon,
   Link04Icon,
   LiveStreaming02Icon,
@@ -31,9 +31,10 @@ export type NavEntry = NavLink | NavGroup;
 
 export const isNavGroup = (entry: NavEntry): entry is NavGroup => "children" in entry;
 
-// Same order, names and icons as merope's SideNav (packages/components/src/sideBar/AppSideBar.tsx).
+// Same order, names and icons as Veel's current brand sidebar. The AI agent isn't an entry here: the
+// sidebar shows it as its own banner.
 export const BRAND_NAV: NavEntry[] = [
-  { label: "AI Agent", icon: AiMagicIcon },
+  { label: "Explore creators", icon: BinocularsIcon },
   { label: "Dashboard", icon: DashboardSquare01Icon },
   {
     label: "Creator's Campaign",
@@ -61,15 +62,6 @@ export const BRAND_NAV: NavEntry[] = [
     ],
   },
   {
-    label: "UGC Review",
-    icon: LaptopVideoIcon,
-    children: [
-      { label: "Content Discovery", icon: SearchVisualIcon },
-      { label: "Brand Toolkit", icon: PaintBoardIcon },
-      { label: "Design Studio", icon: BrushIcon },
-    ],
-  },
-  {
     label: "Live Commerce",
     icon: LiveStreaming02Icon,
     children: [
@@ -84,7 +76,13 @@ export const BRAND_NAV: NavEntry[] = [
     children: [
       { label: "Content library", icon: FolderVideoIcon },
       { label: "Calendar", icon: Calendar03Icon },
+      { label: "Content Discovery", icon: SearchVisualIcon },
+      { label: "Brand Toolkit", icon: PaintBoardIcon },
+      { label: "Design Studio", icon: BrushIcon },
     ],
   },
   { label: "Partnership Ads", icon: Megaphone01Icon },
 ];
+
+// Pinned to the bottom of the sidebar, under the main sections.
+export const BRAND_NAV_FOOTER: NavLink[] = [{ label: "Explore", icon: DrawingCompassIcon }];

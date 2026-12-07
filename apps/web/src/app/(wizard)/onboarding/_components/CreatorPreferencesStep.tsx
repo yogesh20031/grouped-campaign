@@ -87,16 +87,18 @@ export function CreatorPreferencesStep({ campaign, creators }: CreatorPreference
         </StepField>
 
         {visible.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((creator) => (
-              <CreatorCard
-                key={creator.creatorUserId}
-                creator={creator}
-                selected={selectedIds.includes(creator.creatorUserId)}
-                disabled={isFull}
-                onToggle={() => toggle(creator.creatorUserId)}
-              />
-            ))}
+          <div className="@container">
+            <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
+              {visible.map((creator) => (
+                <CreatorCard
+                  key={creator.creatorUserId}
+                  creator={creator}
+                  selected={selectedIds.includes(creator.creatorUserId)}
+                  disabled={isFull}
+                  onToggle={() => toggle(creator.creatorUserId)}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <p className="text-muted-foreground rounded-2xl border border-dashed p-8 text-center text-sm">

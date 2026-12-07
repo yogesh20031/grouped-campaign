@@ -168,6 +168,7 @@ export const campaignCreatorSchema = z.object({
   rating: z.number(),
   videoCount: z.number(),
   avatarUrl: z.string().nullable(),
+  planType: z.string(),
   rewardCents: z.number(),
   status: z.string(),
 });
