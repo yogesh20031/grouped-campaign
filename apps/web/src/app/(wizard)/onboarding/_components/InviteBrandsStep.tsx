@@ -5,14 +5,8 @@ import { useState } from "react";
 
 import { Alert, AlertDescription, Badge, Button } from "@gc/ui";
 
-import {
-  BusinessPlanType,
-  CampaignBrandRole,
-  CampaignBrandStatus,
-  invitedBrandsStepSchema,
-  MAX_INVITED_BRANDS,
-} from "@gc/shared";
-import type { BrandSuggestion, CampaignBrandView, CampaignDetail } from "@gc/shared";
+import { CampaignBrandRole, invitedBrandsStepSchema, MAX_INVITED_BRANDS } from "@gc/shared";
+import type { BrandSuggestion, CampaignDetail } from "@gc/shared";
 
 import { saveInvitedBrandsAction } from "../actions";
 import type { SaveResult } from "../_lib/save-result";
@@ -93,16 +87,8 @@ export function InviteBrandsStep({ campaign, suggestions }: InviteBrandsStepProp
     return result;
   };
 
-  const draft = {
-    ...campaign,
-    brands: [
-      ...campaign.brands.filter((brand) => brand.role === CampaignBrandRole.ORGANIZER),
-      ...invitedNames.map(toDraftPartner),
-    ],
-  };
-
   return (
-    <WizardStepFrame campaign={campaign} draft={draft} step="inviteBrands" save={save}>
+    <WizardStepFrame campaign={campaign} step="inviteBrands" save={save}>
       <div className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Invite Brands</h2>
@@ -186,19 +172,6 @@ export function InviteBrandsStep({ campaign, suggestions }: InviteBrandsStepProp
     </WizardStepFrame>
   );
 }
-
-// Only the name shows in the phone preview; the rest is filled in so it reads as an active invite.
-const toDraftPartner = (name: string, index: number): CampaignBrandView => ({
-  id: `draft-${index}`,
-  role: CampaignBrandRole.PARTNER,
-  status: CampaignBrandStatus.INVITED,
-  name,
-  email: null,
-  shareCents: 0,
-  brief: "",
-  suggestedBusinessId: null,
-  planType: BusinessPlanType.FREE,
-});
 
 function VeelPickRow({ pick, onRemove }: { pick: BrandSuggestion; onRemove: () => void }) {
   return (

@@ -29,7 +29,7 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
       onClick={onToggle}
       data-testid={`creator-card-${creator.displayName}`}
       className={cn(
-        "flex h-full w-full gap-4 rounded-2xl border p-4 text-left transition-colors",
+        "flex h-full w-full gap-3 rounded-2xl border p-3 text-left transition-colors",
         "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
         "disabled:cursor-not-allowed disabled:opacity-50",
         selected
@@ -39,11 +39,11 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
     >
       <CreatorPortrait name={creator.displayName} avatarUrl={creator.avatarUrl} />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-0.5">
             <p className="flex items-center gap-1.5">
-              <span className="truncate text-base font-semibold">{creator.displayName}</span>
+              <span className="truncate text-sm font-semibold">{creator.displayName}</span>
               {creator.planType === CreatorPlanType.PRO && (
                 <Badge variant="primarySoft" className="px-1.5 py-0 text-[0.625rem]">
                   PRO
@@ -52,7 +52,7 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
             </p>
             {creator.location && (
               <p className="text-muted-foreground flex items-center gap-1 text-xs">
-                <MapPin className="size-3.5 shrink-0" aria-hidden />
+                <MapPin className="size-3 shrink-0" aria-hidden />
                 <span className="truncate">{creator.location}</span>
               </p>
             )}
@@ -61,22 +61,25 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
         </div>
 
         {visibleNiches.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {visibleNiches.map((niche) => (
-              <span key={niche} className="border-border rounded-lg border px-2 py-0.5 text-xs">
+              <span
+                key={niche}
+                className="border-border rounded-md border px-1.5 text-[0.6875rem] leading-5"
+              >
                 {niche}
               </span>
             ))}
             {hiddenNicheCount > 0 && (
-              <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+              <span className="bg-primary/10 text-primary rounded-full px-1.5 text-[0.6875rem] leading-5 font-medium">
                 +{hiddenNicheCount}
               </span>
             )}
           </div>
         )}
 
-        <dl className="border-border mt-auto grid grid-cols-3 gap-2 border-t pt-3">
-          <CreatorStat label="Followers" value={creator.followerRange || "–"} />
+        <dl className="border-border mt-auto grid grid-cols-3 gap-2 border-t pt-2">
+          <CreatorStat label="Followers" value={followerCountOf(creator.followerRange)} />
           <CreatorStat label="Rating" value={creator.rating.toFixed(1)} />
           <CreatorStat label="Videos" value={String(creator.videoCount)} />
         </dl>
@@ -85,13 +88,13 @@ export function CreatorCard({ creator, selected, disabled, onToggle }: CreatorCa
   );
 }
 
-// A tall photo, or the initials on a brand-coloured tile when the creator has none.
+// A photo as tall as the card's details, or the initial on a brand-coloured tile when the creator has none.
 function CreatorPortrait({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
   return (
-    <span className="bg-primary/80 text-primary-foreground relative flex aspect-[2/3] w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl text-3xl font-medium sm:w-28">
+    <span className="bg-primary/80 text-primary-foreground relative flex w-20 shrink-0 items-center justify-center self-stretch overflow-hidden rounded-xl text-2xl font-medium">
       {avatarUrl ? (
         // Avatars can come from any host, so skip the optimiser rather than allow-list every domain.
-        <Image src={avatarUrl} alt="" fill sizes="112px" unoptimized className="object-cover" />
+        <Image src={avatarUrl} alt="" fill sizes="80px" unoptimized className="object-cover" />
       ) : (
         initialsOf(name).charAt(0)
       )}
@@ -117,8 +120,13 @@ function SelectionBox({ selected }: { selected: boolean }) {
 function CreatorStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-muted-foreground truncate text-[0.6875rem]">{label}</dt>
-      <dd className="truncate text-sm font-semibold">{value}</dd>
+      <dt className="text-muted-foreground truncate text-[0.625rem]">{label}</dt>
+      <dd className="truncate text-xs font-semibold">{value}</dd>
     </div>
   );
+}
+
+// Ranges are stored as "Micro (10k–50k)"; the card only has room for the numbers in brackets.
+function followerCountOf(followerRange: string) {
+  return followerRange.match(/\(([^)]+)\)/)?.[1] ?? (followerRange || "–");
 }

@@ -20,7 +20,7 @@ export function CreatorAuthPanel({ demoLogin }: CreatorAuthPanelProps) {
       <div className="space-y-1">
         <p className="text-primary text-lg font-semibold">Veel for creators</p>
         <p className="text-muted-foreground text-xs">
-          {isLogin ? "Log in to see your jobs." : "Make videos for brands and get paid."}
+          {isLogin ? "Log in to see your collabs." : "Make videos for brands and get paid."}
         </p>
       </div>
       {isLogin ? (

@@ -202,7 +202,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   });
   await expect(job.getByTestId("video-review-status")).toHaveText("Waiting for review");
   await expect(job.getByTestId("submitted-video")).toContainText("saturday.mp4");
-  await expect(job.getByTestId("job-status")).toHaveText("Video submitted");
+  await expect(job.getByTestId("job-status")).toHaveText("In review");
   await expect(job.getByTestId("upload-video")).toHaveCount(0);
 
   await logOut(page);

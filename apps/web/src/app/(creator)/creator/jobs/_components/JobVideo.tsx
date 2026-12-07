@@ -52,7 +52,7 @@ function SubmittedVideo({ video }: { video: JobVideoView }) {
       {video.revisionNotes.length > 0 && (
         <ul className="space-y-2" aria-label="Requested changes">
           {video.revisionNotes.map((note) => (
-            <li key={note.brandName} className="bg-muted/50 space-y-1 rounded-xl p-3">
+            <li key={note.brandName} className="bg-primary/10 space-y-1 rounded-xl p-3">
               <p className="text-muted-foreground text-xs font-medium">
                 {note.brandName} asked for changes
               </p>

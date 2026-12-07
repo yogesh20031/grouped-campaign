@@ -85,7 +85,7 @@ function JobVideoScripts({ scripts }: { scripts: CreatorJob["videoScripts"] }) {
       <h3 className="text-xs font-semibold">Video scripts</h3>
       <ul className="space-y-2">
         {scripts.map((host) => (
-          <li key={host.brandName} className="bg-muted/50 space-y-0.5 rounded-2xl p-3">
+          <li key={host.brandName} className="bg-primary/10 space-y-0.5 rounded-2xl p-3">
             <p className="text-muted-foreground text-[0.6875rem] font-medium">{host.brandName}</p>
             <p className="text-xs whitespace-pre-line">{host.script}</p>
           </li>

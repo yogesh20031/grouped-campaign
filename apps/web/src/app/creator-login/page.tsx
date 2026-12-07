@@ -11,10 +11,14 @@ export default async function CreatorLoginPage() {
   const user = await getSessionUser();
   if (user) redirect(await surfacePath(homePathFor(user)));
 
+  // Dark like the rest of the creator app. data-creator-phone also stops the light page behind it from
+  // showing when the scroll bounces (see globals.css).
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-sm space-y-6 px-5 py-8">
-      <VeelLogo />
-      <CreatorAuthPanel demoLogin={DEMO_CREATOR_LOGIN} />
-    </main>
+    <div data-creator-phone className="dark bg-background text-foreground min-h-dvh">
+      <main className="mx-auto w-full max-w-sm space-y-6 px-5 py-8">
+        <VeelLogo />
+        <CreatorAuthPanel demoLogin={DEMO_CREATOR_LOGIN} />
+      </main>
+    </div>
   );
 }

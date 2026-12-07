@@ -64,19 +64,9 @@ export function RewardsStep({ campaign }: { campaign: CampaignDetail }) {
     organizerCents: rewards.organizerShareCents,
   });
 
-  const draft = {
-    ...campaign,
-    rewards: { ...campaign.rewards, fixedRewardCents: rewards.fixedRewardCents },
-    creators: campaign.creators.map((creator) => ({
-      ...creator,
-      rewardCents: rewardFor(creator.creatorUserId),
-    })),
-  };
-
   return (
     <WizardStepFrame
       campaign={campaign}
-      draft={draft}
       step="rewards"
       save={() => saveRewardsAction(campaign.id, rewards)}
     >

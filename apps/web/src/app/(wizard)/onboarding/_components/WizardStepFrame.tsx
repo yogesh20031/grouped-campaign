@@ -8,17 +8,15 @@ import { wizardStepsFor } from "@gc/shared";
 import type { CampaignDetail, WizardStep } from "@gc/shared";
 
 import { useWizardNavigation } from "@/hooks/useWizardNavigation";
+import { CreatorPhone } from "@/components/CreatorPhone";
 import { CampaignFormCardShell } from "@/merope/onboarding/components/CampaignFormCardShell";
 import { OnboardingStepperSidebar } from "@/merope/onboarding/components/OnboardingStepperSidebar";
 
 import type { SaveFailure, SaveResult } from "../_lib/save-result";
-import { CampaignPhonePreview } from "./CampaignPhonePreview";
 import { stepCopy, stepDefinitions } from "../_lib/steps";
 
 type WizardStepFrameProps = {
   campaign: CampaignDetail;
-  /** The campaign with this step's unsaved edits applied, so the phone preview keeps up with the form. */
-  draft?: CampaignDetail;
   step: WizardStep;
   isGrouped?: boolean;
   save?: () => Promise<SaveResult>;
@@ -28,7 +26,6 @@ type WizardStepFrameProps = {
 
 export function WizardStepFrame({
   campaign,
-  draft = campaign,
   step,
   isGrouped = campaign.basics.isGrouped,
   save,
@@ -110,7 +107,7 @@ export function WizardStepFrame({
       </section>
 
       <aside className="hidden shrink-0 xl:sticky xl:top-24 xl:block">
-        <CampaignPhonePreview campaign={draft} />
+        <CreatorPhone />
       </aside>
     </div>
   );
