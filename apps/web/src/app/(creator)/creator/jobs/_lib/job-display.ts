@@ -4,14 +4,14 @@ import type { CreatorJob, JobVideo } from "@gc/shared";
 
 type BadgeVariant = "available" | "secondary" | "destructive";
 
-const JOB_STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
-  NEW: { label: "New", variant: "available" },
-  ACTIVE: { label: "Accepted", variant: "secondary" },
-  IN_PROGRESS: { label: "Video submitted", variant: "secondary" },
-  COMPLETED: { label: "Paid", variant: "available" },
-  DECLINED: { label: "Declined", variant: "destructive" },
-  EXPIRED: { label: "Expired", variant: "destructive" },
-  REJECTED: { label: "Video rejected", variant: "destructive" },
+const JOB_STATUS_LABELS: Record<string, string> = {
+  NEW: "New",
+  ACTIVE: "Accepted",
+  IN_PROGRESS: "Video submitted",
+  COMPLETED: "Paid",
+  DECLINED: "Declined",
+  EXPIRED: "Expired",
+  REJECTED: "Video rejected",
 };
 
 const OPEN_CAMPAIGN_STATUSES = ["SCHEDULED", "ACTIVE"];
@@ -29,8 +29,7 @@ export const videoReviewBadge = (status: JobVideo["reviewStatus"]) => VIDEO_REVI
 
 export const showsVideoSection = (job: CreatorJob) => WORKING_STATUSES.includes(job.status);
 
-export const jobStatusBadge = (status: string) =>
-  JOB_STATUS[status] ?? { label: status, variant: "secondary" as const };
+export const jobStatusLabel = (status: string) => JOB_STATUS_LABELS[status] ?? status;
 
 export const canAnswerJob = (job: CreatorJob) =>
   job.status === "NEW" && OPEN_CAMPAIGN_STATUSES.includes(job.campaignStatus);

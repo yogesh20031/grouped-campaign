@@ -45,9 +45,12 @@ export function BasicsStep({ campaign }: { campaign: CampaignDetail }) {
       usageDurationType: pickEnum(usageRight.usageDurationType, USAGE_DURATIONS),
     });
 
+  const draft = { ...campaign, basics };
+
   return (
     <WizardStepFrame
       campaign={campaign}
+      draft={draft}
       step="basics"
       isGrouped={basics.isGrouped}
       save={() => saveBasicsAction(campaign.id, basics)}

@@ -6,6 +6,7 @@
   "description": "This project's own UI components. A copy, not linked to any other repo or package.",
   "exports": {
     ".": "./src/index.ts",
+    "./utils": "./src/lib/utils.ts",
     "./styles.css": "./src/styles.css"
   },
   "dependencies": {

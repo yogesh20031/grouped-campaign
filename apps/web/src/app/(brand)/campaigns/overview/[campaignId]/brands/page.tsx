@@ -6,6 +6,7 @@ import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } 
 import { SimulateResponseButtons } from "@/components/demo/SimulateResponseButtons";
 import { demoBrandNamed, isDemoMode } from "@/lib/demo";
 
+import { BrandName } from "../_components/BrandName";
 import { StatRow } from "../_components/StatRow";
 import { StatusPill } from "../_components/StatusPill";
 import { loadOverviewCampaign } from "../_lib/load-overview";
@@ -61,7 +62,7 @@ export default async function BrandsPage({ params }: BrandsPageProps) {
               <TableRow key={brand.id} data-testid={`brand-row-${brand.name}`}>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{brand.name}</span>
+                    <BrandName name={brand.name} planType={brand.planType} />
                     {brand.role === CampaignBrandRole.ORGANIZER && (
                       <Badge variant="secondary">Organizer</Badge>
                     )}

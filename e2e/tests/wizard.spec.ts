@@ -186,7 +186,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await page.waitForURL("**/creator/jobs");
   const job = page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" });
   await expect(job).toContainText("Grouped · Brew Lab, Bloom Florist");
-  await expect(job).toContainText("$100/video");
+  await expect(job).toContainText("$100/ video");
   await expect(job).toContainText("Start at the counter, end with a sip.");
   await expect(job).toContainText("Show our peonies on the counter.");
   await expect(job.getByTestId("job-status")).toHaveText("New");

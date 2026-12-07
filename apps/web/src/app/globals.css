@@ -1,2 +1,8 @@
 @import "@gc/ui/styles.css";
 @source "../../../../packages/ui/src";
+
+/* The creator app inside the brand screens' phone frame is pinned to its viewport. Stop the page
+   behind it from bouncing, or Safari's rubber-band shows the light body around the dark app. */
+html:has([data-creator-phone]) {
+  overscroll-behavior: none;
+}

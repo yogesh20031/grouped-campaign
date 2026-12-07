@@ -78,7 +78,12 @@ export function VideoUploader({ jobId, isNewVersion }: { jobId: string; isNewVer
       />
       {state.step === "idle" && (
         <>
-          <Button onClick={() => inputRef.current?.click()} dataTestId="upload-video">
+          <Button
+            size="sm"
+            className="h-7 px-3 text-xs"
+            onClick={() => inputRef.current?.click()}
+            dataTestId="upload-video"
+          >
             {isNewVersion ? "Upload new version" : "Upload video"}
           </Button>
           <p className="text-muted-foreground text-xs">
@@ -86,7 +91,7 @@ export function VideoUploader({ jobId, isNewVersion }: { jobId: string; isNewVer
             MB.
           </p>
           {state.message && (
-            <p className="text-destructive text-sm" role="alert" data-testid="upload-error">
+            <p className="text-destructive text-xs" role="alert" data-testid="upload-error">
               {state.message}
             </p>
           )}
@@ -103,7 +108,7 @@ export function VideoUploader({ jobId, isNewVersion }: { jobId: string; isNewVer
         <StepProgress percent={state.percent} label="Uploading…" testId="upload-progress" />
       )}
       {state.step === "finishing" && (
-        <p className="text-muted-foreground text-sm">Checking your video…</p>
+        <p className="text-muted-foreground text-xs">Checking your video…</p>
       )}
     </div>
   );

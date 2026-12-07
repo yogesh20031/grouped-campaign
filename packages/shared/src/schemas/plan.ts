@@ -28,3 +28,7 @@ export const buyPlanSchema = z.object({ planType: z.enum(PAID_PLAN_TYPES) });
 export const buyPlanResponseSchema = z.object({ planType: z.enum(PAID_PLAN_TYPES) });
 
 export const canSharePlan = (planType: string) => planType !== BusinessPlanType.FREE;
+
+/** The paid plan's display name, or undefined for a brand on the free plan. */
+export const brandPlanName = (planType: string) =>
+  BRAND_PLANS.find((plan) => plan.id === planType)?.name;

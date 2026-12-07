@@ -28,6 +28,8 @@ import {
 import { logoutAction } from "@/app/(auth)/actions";
 import { createCampaignAction } from "@/app/(wizard)/onboarding/actions";
 
+import { initialsOf } from "@/helpers";
+
 import { DemoBrandSwitcher } from "./DemoBrandSwitcher";
 import type { NavEntry, NavGroup, NavLink } from "./nav-sections";
 import { isNavGroup } from "./nav-sections";
@@ -209,13 +211,4 @@ function NavSubLink({ link, isActive }: { link: NavLink; isActive: boolean }) {
       <Link href={link.href}>{content}</Link>
     </SidebarMenuSubButton>
   );
-}
-
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join("");
 }

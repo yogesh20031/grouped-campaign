@@ -1,10 +1,13 @@
 "use client";
 
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, CrownIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
+import { brandPlanName } from "@gc/shared";
 import {
+  Badge,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13,20 +16,29 @@ import {
   DropdownMenuTrigger,
 } from "@gc/ui";
 
-import { switchBrandAction } from "@/lib/demo-actions";
+import { fetchDemoBrandPlansAction, switchBrandAction } from "@/lib/demo-actions";
+
+type DemoBrand = { email: string; name: string };
 
 type DemoBrandSwitcherProps = {
   currentName: string;
-  brands: { email: string; name: string }[];
+  brands: DemoBrand[];
 };
 
 // Demo mode only: jump between the seeded brands without logging out.
 export function DemoBrandSwitcher({ currentName, brands }: DemoBrandSwitcherProps) {
   const [isSwitching, startSwitch] = useTransition();
+  const [planByEmail, setPlanByEmail] = useState<Record<string, string>>({});
   const others = brands.filter((brand) => brand.name !== currentName);
 
+  // Plans are fetched on open rather than on every page load, and again each time so a plan
+  // bought mid-demo shows up.
+  const handleOpenChange = async (isOpen: boolean) => {
+    if (isOpen) setPlanByEmail(await fetchDemoBrandPlansAction());
+  };
+
   return (
-    <DropdownMenu dataTestId="demo-brand-switcher">
+    <DropdownMenu dataTestId="demo-brand-switcher" onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger
         dataTestId="demo-brand-switcher-trigger"
         className="hover:bg-sidebar-accent flex min-w-0 flex-1 items-center gap-1 rounded-md px-1 py-1 text-left text-sm font-medium group-data-[collapsible=icon]:hidden"
@@ -38,7 +50,7 @@ export function DemoBrandSwitcher({ currentName, brands }: DemoBrandSwitcherProp
         dataTestId="demo-brand-switcher-menu"
         side="top"
         align="start"
-        className="w-56"
+        className="w-64"
       >
         <DropdownMenuLabel>Switch brand (demo)</DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -53,10 +65,27 @@ export function DemoBrandSwitcher({ currentName, brands }: DemoBrandSwitcherProp
               })
             }
           >
-            {brand.name}
+            <BrandOption
+              name={brand.name}
+              planName={brandPlanName(planByEmail[brand.email] ?? "")}
+            />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function BrandOption({ name, planName }: { name: string; planName: string | undefined }) {
+  return (
+    <span className="flex w-full items-center justify-between gap-2">
+      <span className={cn("truncate", planName && "text-primary font-medium")}>{name}</span>
+      {planName && (
+        <Badge variant="primarySoft" data-testid={`switch-plan-${name}`}>
+          <HugeiconsIcon icon={CrownIcon} />
+          {planName}
+        </Badge>
+      )}
+    </span>
   );
 }

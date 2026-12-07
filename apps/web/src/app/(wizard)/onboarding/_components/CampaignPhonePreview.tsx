@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 
-import { formatCents } from "@gc/shared";
+import { CampaignBrandRole, formatCents } from "@gc/shared";
 import type { CampaignDetail } from "@gc/shared";
 import { Badge, Button } from "@gc/ui";
 
@@ -11,12 +11,14 @@ import {
   videoTypeLabel,
 } from "@/helpers/campaignLabels";
 
+import { activeInvitedBrands } from "../_lib/brands";
+
 type CampaignPhonePreviewProps = { campaign: CampaignDetail };
 
 // The job as a creator will get it on their phone. Built from the last saved draft, so it updates on each step.
 export function CampaignPhonePreview({ campaign }: CampaignPhonePreviewProps) {
   const { basics, videoPreferences } = campaign;
-  const brandNames = campaign.brands.map((brand) => brand.name).filter(Boolean);
+  const brandLine = formatBrandLine(campaign);
   const videoSpecs = [
     videoTypeLabel(videoPreferences.campaignVideoType),
     videoOrientationLabel(videoPreferences.videoOrientationType),
@@ -33,11 +35,7 @@ export function CampaignPhonePreview({ campaign }: CampaignPhonePreviewProps) {
             <h2 className="text-lg leading-tight font-semibold">
               {campaign.name || "Your campaign name"}
             </h2>
-            {brandNames.length > 0 && (
-              <p className="text-muted-foreground text-xs">
-                {formatBrandLine(brandNames, basics.isGrouped)}
-              </p>
-            )}
+            {brandLine && <p className="text-muted-foreground text-xs">{brandLine}</p>}
           </div>
 
           <div className="bg-primary/10 rounded-2xl p-3">
@@ -94,8 +92,17 @@ function PreviewBlock({ title, text }: { title: string; text: string }) {
   );
 }
 
-function formatBrandLine(brandNames: string[], isGrouped: boolean) {
-  return isGrouped ? `Shared by ${brandNames.join(", ")}` : `By ${brandNames[0]}`;
+// Organizer first, then only partners still in the deal; declined or replaced brands aren't in the video.
+function formatBrandLine(campaign: CampaignDetail) {
+  const organizerName = campaign.brands.find(
+    (brand) => brand.role === CampaignBrandRole.ORGANIZER,
+  )?.name;
+  const partnerNames = campaign.basics.isGrouped
+    ? activeInvitedBrands(campaign).map((brand) => brand.name)
+    : [];
+  const names = [organizerName, ...partnerNames].filter(Boolean);
+  if (names.length === 0) return undefined;
+  return partnerNames.length > 0 ? `Shared by ${names.join(", ")}` : `By ${names[0]}`;
 }
 
 function formatReward(campaign: CampaignDetail) {

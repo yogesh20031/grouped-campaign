@@ -12,13 +12,13 @@ type JobVideoProps = { job: CreatorJob; uploadsEnabled: boolean };
 export function JobVideo({ job, uploadsEnabled }: JobVideoProps) {
   return (
     <section className="border-border space-y-3 border-t pt-4" aria-label="Your video">
-      <h3 className="text-sm font-semibold">Your video</h3>
+      <h3 className="text-xs font-semibold">Your video</h3>
       {job.video && <SubmittedVideo video={job.video} />}
       {job.canUpload && uploadsEnabled && (
         <VideoUploader jobId={job.id} isNewVersion={job.video !== null} />
       )}
       {job.canUpload && !uploadsEnabled && (
-        <p className="text-muted-foreground text-sm" data-testid="uploads-off">
+        <p className="text-muted-foreground text-xs" data-testid="uploads-off">
           Video uploads aren&apos;t switched on yet. Check back soon.
         </p>
       )}
@@ -30,7 +30,7 @@ function SubmittedVideo({ video }: { video: JobVideoView }) {
   const badge = videoReviewBadge(video.reviewStatus);
   return (
     <div className="space-y-3" data-testid="submitted-video">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-medium">{video.fileName}</span>
         <span className="text-muted-foreground">Version {video.version}</span>
         {video.submittedAt && (
@@ -56,7 +56,7 @@ function SubmittedVideo({ video }: { video: JobVideoView }) {
               <p className="text-muted-foreground text-xs font-medium">
                 {note.brandName} asked for changes
               </p>
-              <p className="text-sm whitespace-pre-line">{note.message || "No details given."}</p>
+              <p className="text-xs whitespace-pre-line">{note.message || "No details given."}</p>
             </li>
           ))}
         </ul>
@@ -66,14 +66,14 @@ function SubmittedVideo({ video }: { video: JobVideoView }) {
           <p className="text-destructive text-xs font-medium">
             {video.rejection.brandName} rejected this video
           </p>
-          <p className="text-sm">{video.rejection.reasons.join(", ")}</p>
+          <p className="text-xs">{video.rejection.reasons.join(", ")}</p>
           {video.rejection.message && (
-            <p className="text-sm whitespace-pre-line">{video.rejection.message}</p>
+            <p className="text-xs whitespace-pre-line">{video.rejection.message}</p>
           )}
         </div>
       )}
       {video.paidCents !== null && (
-        <p className="text-sm font-medium" data-testid="video-paid">
+        <p className="text-xs font-medium" data-testid="video-paid">
           Every brand approved and paid. {formatCents(video.paidCents)} went to your wallet.
         </p>
       )}

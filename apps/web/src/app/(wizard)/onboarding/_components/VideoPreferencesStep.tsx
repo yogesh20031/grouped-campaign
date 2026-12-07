@@ -19,9 +19,12 @@ export function VideoPreferencesStep({ campaign }: { campaign: CampaignDetail })
   const handleChange = (_index: number, patch: Partial<VideoRequirementData>) =>
     setVideo((current) => applyPatch(current, patch));
 
+  const draft = { ...campaign, videoPreferences: video };
+
   return (
     <WizardStepFrame
       campaign={campaign}
+      draft={draft}
       step="videoPreferences"
       save={() => saveVideoPreferencesAction(campaign.id, video)}
     >
