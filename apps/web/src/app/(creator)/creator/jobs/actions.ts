@@ -27,7 +27,7 @@ export async function answerJobAction(jobId: string, answer: string) {
     schema: creatorJobResponseSchema,
   });
   if (!result.ok) return { message: result.message };
-  revalidatePath("/creator/jobs");
+  revalidatePath("/creator/jobs", "layout");
   return { message: "" };
 }
 
@@ -61,6 +61,6 @@ export async function finishVideoUploadAction(jobId: string, versionId: string) 
     schema: creatorJobResponseSchema,
   });
   if (!result.ok) return { ok: false as const, message: result.message };
-  revalidatePath("/creator/jobs");
+  revalidatePath("/creator/jobs", "layout");
   return { ok: true as const, message: "" };
 }

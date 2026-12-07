@@ -18,8 +18,15 @@ const OWNERSHIP_LABELS = OWNERSHIP_OPTIONS.map(({ value, title }) => ({ value, l
 const USAGE_RIGHT_LABELS = USAGE_RIGHTS_OPTIONS.map(({ id, label }) => ({ value: id, label }));
 
 export const videoTypeLabel = (value: string | null) => labelFrom(VIDEO_TYPE_OPTIONS, value);
-export const videoOrientationLabel = (value: string | null) => labelFrom(VIDEO_ORIENTATION_OPTIONS, value);
-export const videoDurationLabel = (value: string | null) => labelFrom(VIDEO_DURATION_OPTIONS, value);
+export const videoOrientationLabel = (value: string | null) =>
+  labelFrom(VIDEO_ORIENTATION_OPTIONS, value);
+export const videoDurationLabel = (value: string | null) =>
+  labelFrom(VIDEO_DURATION_OPTIONS, value);
+
+export const ownershipOptionOf = (value: string | null) =>
+  OWNERSHIP_OPTIONS.find((option) => option.value === value);
+export const usageRightLabel = (value: string) => labelFrom(USAGE_RIGHT_LABELS, value);
+export const usageDurationLabel = (value: string | null) => labelFrom(DURATION_OPTIONS, value);
 
 export const usageRightsLabel = (usage: {
   contentOwnershipType: string | null;

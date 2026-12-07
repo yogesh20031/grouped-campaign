@@ -15,6 +15,7 @@ import {
 import type { Prisma } from "@gc/db";
 import {
   creatorJobAnswerSchema,
+  promotionDetailsSchema,
   rejectionReasonLabel,
   startVideoUploadSchema,
   VIDEO_EXTENSIONS,
@@ -141,10 +142,9 @@ function latestVideo(row: JobRow): LatestVideo | null {
 async function toJob(row: JobRow, storage: VideoStorage | null): Promise<CreatorJob> {
   const { campaign } = row;
   const hosts = reviewingBrands(campaign.brands);
+  const requirement = campaign.videoRequirements[0];
   const scriptOf = (brand: Brand) =>
-    brand.role === CampaignBrandRole.ORGANIZER
-      ? (campaign.videoRequirements[0]?.script ?? "")
-      : brand.brief;
+    brand.role === CampaignBrandRole.ORGANIZER ? (requirement?.script ?? "") : brand.brief;
 
   const latest = latestVideo(row);
   const video = latest
@@ -181,6 +181,20 @@ async function toJob(row: JobRow, storage: VideoStorage | null): Promise<Creator
     videoScripts: hosts
       .map((brand) => ({ brandName: brandNameOf(brand), script: scriptOf(brand).trim() }))
       .filter((entry) => entry.script !== ""),
+    participationType: campaign.participationType,
+    promotionType: campaign.campaignPromotionType,
+    promotionDetails: promotionDetailsSchema.safeParse(campaign.promotionDetails).data ?? null,
+    videoRequirement: {
+      campaignVideoType: requirement?.campaignVideoType ?? null,
+      videoOrientationType: requirement?.videoOrientationType ?? null,
+      videoDurationType: requirement?.videoDurationType ?? null,
+      videoQualityType: requirement?.videoQualityType ?? null,
+    },
+    usageRights: {
+      contentOwnershipType: campaign.contentOwnershipType,
+      businessUsageRightTypes: campaign.businessUsageRightTypes,
+      usageDurationType: campaign.usageDurationType,
+    },
     video,
     canUpload,
   };
@@ -203,6 +217,13 @@ export async function jobRoutes(
       jobs: await Promise.all(rows.map((row) => toJob(row, storage))),
       uploadsEnabled: storage !== null,
     };
+  });
+
+  app.get("/creator/jobs/:jobId", async (request) => {
+    const { jobId } = jobParams.parse(request.params);
+    const { user } = await requireCreator(request);
+    const row = await jobFor(jobId, user.id);
+    return { job: await toJob(row, storage), uploadsEnabled: storage !== null };
   });
 
   app.post("/creator/jobs/:jobId/videos", async (request): Promise<VideoUploadTicket> => {

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { promotionDetailsSchema } from "./campaign";
+
 export const VIDEO_MIME_TYPES = ["video/mp4", "video/quicktime", "video/webm"] as const;
 export const VIDEO_EXTENSIONS: Record<(typeof VIDEO_MIME_TYPES)[number], string> = {
   "video/mp4": "mp4",
@@ -45,6 +47,22 @@ export const creatorJobSchema = z.object({
   isGrouped: z.boolean(),
   brandNames: z.array(z.string()),
   videoScripts: z.array(z.object({ brandName: z.string(), script: z.string() })),
+  // Shown on the collab detail screen. Plain strings: they're only displayed, so an unexpected value
+  // shouldn't stop the creator's whole list from loading.
+  participationType: z.string(),
+  promotionType: z.string().nullable(),
+  promotionDetails: promotionDetailsSchema.nullable(),
+  videoRequirement: z.object({
+    campaignVideoType: z.string().nullable(),
+    videoOrientationType: z.string().nullable(),
+    videoDurationType: z.string().nullable(),
+    videoQualityType: z.string().nullable(),
+  }),
+  usageRights: z.object({
+    contentOwnershipType: z.string().nullable(),
+    businessUsageRightTypes: z.array(z.string()),
+    usageDurationType: z.string().nullable(),
+  }),
   video: jobVideoSchema.nullable(),
   canUpload: z.boolean(),
 });
@@ -60,6 +78,11 @@ export const creatorJobAnswerSchema = z.enum(CREATOR_JOB_ANSWERS);
 export type CreatorJobAnswer = z.infer<typeof creatorJobAnswerSchema>;
 
 export const creatorJobResponseSchema = z.object({ job: creatorJobSchema });
+
+export const creatorJobDetailResponseSchema = z.object({
+  job: creatorJobSchema,
+  uploadsEnabled: z.boolean(),
+});
 
 export const startVideoUploadSchema = z.object({
   fileName: z.string().trim().min(1, "Choose a video").max(200),

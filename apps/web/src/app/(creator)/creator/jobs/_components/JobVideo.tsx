@@ -11,8 +11,8 @@ type JobVideoProps = { job: CreatorJob; uploadsEnabled: boolean };
 
 export function JobVideo({ job, uploadsEnabled }: JobVideoProps) {
   return (
-    <section className="border-border space-y-3 border-t pt-4" aria-label="Your video">
-      <h3 className="text-xs font-semibold">Your video</h3>
+    <section className="space-y-3" aria-label="Your video">
+      <h3 className="text-sm font-semibold">Your video</h3>
       {job.video && <SubmittedVideo video={job.video} />}
       {job.canUpload && uploadsEnabled && (
         <VideoUploader jobId={job.id} isNewVersion={job.video !== null} />

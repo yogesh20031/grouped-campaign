@@ -39,3 +39,22 @@ export const jobEndLine = (job: CreatorJob) =>
 
 export const jobBrandLine = (job: CreatorJob) =>
   job.brandNames.length > 1 ? `Grouped · ${job.brandNames.join(", ")}` : (job.brandNames[0] ?? "");
+
+type ClosedNotice = { title: string; message: string };
+
+const CLOSED_NOTICES: Record<string, ClosedNotice> = {
+  EXPIRED: {
+    title: "Collaboration Expired",
+    message: "The collaboration has expired. You can no longer accept or submit content.",
+  },
+  DECLINED: {
+    title: "Collaboration Declined",
+    message: "You declined this collaboration, so it's closed for you.",
+  },
+};
+
+// Shown pinned to the bottom of the collab detail when the creator can no longer act on it.
+export const jobClosedNotice = (job: CreatorJob) => CLOSED_NOTICES[job.status];
+
+export const participationLabel = (participationType: string) =>
+  participationType === "OPEN" ? "Public" : "Invite Only";

@@ -12,7 +12,7 @@ export default async function HomePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 p-6">
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold">Veel campaigns</h1>
+        <h1 className="text-3xl font-semibold">Grouped Campaigns</h1>
         <p className="text-muted-foreground">
           Create a UGC campaign. Make it a grouped campaign to share the creators and the cost with
           other brands.

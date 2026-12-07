@@ -12,7 +12,7 @@ export function AuthWelcomePanel() {
   return (
     <div className="my-8 ml-12 flex h-[calc(100dvh-4rem)] flex-col justify-center rounded-l-3xl bg-[linear-gradient(136deg,#4119F4_-9.39%,#F1777F_47.67%,#DE9EB4_104.74%,#C0B1FF_188.44%)] p-10">
       <div className="text-primary-foreground space-y-4">
-        <p className="text-sm font-medium opacity-80">Veel campaigns</p>
+        <p className="text-sm font-medium opacity-80">Grouped Campaigns</p>
         <h2 className="text-4xl leading-tight font-semibold">
           Share creators and costs with other brands
         </h2>

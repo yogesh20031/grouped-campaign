@@ -1,6 +1,7 @@
 import { creatorJobListResponseSchema } from "@gc/shared";
 
 import { apiFetch } from "@/lib/api";
+import { surfacePath } from "@/lib/surface";
 
 import { CreatorPageHeader } from "../../_components/CreatorPageHeader";
 
@@ -9,7 +10,8 @@ import { JobCard } from "./_components/JobCard";
 export default async function CreatorJobsPage() {
   const result = await apiFetch("/creator/jobs", { schema: creatorJobListResponseSchema });
   const jobs = result.ok ? result.data.jobs : [];
-  const uploadsEnabled = result.ok && result.data.uploadsEnabled;
+  // Kept inside the phone when the list is shown there.
+  const collabsPath = await surfacePath("/creator/jobs");
 
   return (
     <div>
@@ -30,7 +32,7 @@ export default async function CreatorJobsPage() {
       {jobs.length > 0 && (
         <ul className="space-y-3" aria-label="Your collabs">
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} uploadsEnabled={uploadsEnabled} />
+            <JobCard key={job.id} job={job} href={`${collabsPath}/${job.id}`} />
           ))}
         </ul>
       )}

@@ -1,32 +1,25 @@
 import { MoneyBag02Icon, SquareLock02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 
 import { formatCents } from "@gc/shared";
 import type { CreatorJob } from "@gc/shared";
 // The "@gc/ui" entry is a client module; this one is safe to call from a server component.
 import { cn } from "@gc/ui/utils";
 
-import {
-  canAnswerJob,
-  jobBrandLine,
-  jobEndLine,
-  jobStatusLabel,
-  showsVideoSection,
-} from "../_lib/job-display";
-import { JobAnswerButtons } from "./JobAnswerButtons";
-import { JobVideo } from "./JobVideo";
+import { canAnswerJob, jobBrandLine, jobEndLine, jobStatusLabel } from "../_lib/job-display";
 
-export function JobCard({ job, uploadsEnabled }: { job: CreatorJob; uploadsEnabled: boolean }) {
-  const isAwaitingAnswer = canAnswerJob(job);
-  const hasDetails =
-    Boolean(job.description) ||
-    job.videoScripts.length > 0 ||
-    isAwaitingAnswer ||
-    showsVideoSection(job);
+type JobCardProps = { job: CreatorJob; href: string };
 
+// One collab in the list, like Veel's app: who it's with, where it stands and the reward. Tapping it
+// opens the collab detail, where the creator accepts and uploads.
+export function JobCard({ job, href }: JobCardProps) {
   return (
     <li data-testid={`job-${job.campaignId}`}>
-      <article className="border-border/60 from-primary/15 via-card to-card rounded-3xl border bg-linear-to-br p-4">
+      <Link
+        href={href}
+        className="border-border/60 from-primary/15 via-card to-card hover:border-primary/40 block rounded-3xl border bg-linear-to-br p-4 transition-colors"
+      >
         <div className="flex items-start gap-3">
           <span
             aria-hidden
@@ -50,7 +43,7 @@ export function JobCard({ job, uploadsEnabled }: { job: CreatorJob; uploadsEnabl
             data-testid="job-status"
             className={cn(
               "shrink-0 text-xs",
-              isAwaitingAnswer ? "text-primary font-medium" : "text-muted-foreground",
+              canAnswerJob(job) ? "text-primary font-medium" : "text-muted-foreground",
             )}
           >
             {jobStatusLabel(job.status)}
@@ -65,33 +58,8 @@ export function JobCard({ job, uploadsEnabled }: { job: CreatorJob; uploadsEnabl
           </p>
           <p className="text-muted-foreground text-xs whitespace-nowrap">{jobEndLine(job)}</p>
         </div>
-
-        {hasDetails && (
-          <div className="border-border/60 mt-4 space-y-3 border-t pt-4">
-            {job.description && <p className="text-muted-foreground text-xs">{job.description}</p>}
-            {job.videoScripts.length > 0 && <JobVideoScripts scripts={job.videoScripts} />}
-            {isAwaitingAnswer && <JobAnswerButtons jobId={job.id} />}
-            {showsVideoSection(job) && <JobVideo job={job} uploadsEnabled={uploadsEnabled} />}
-          </div>
-        )}
-      </article>
+      </Link>
     </li>
-  );
-}
-
-function JobVideoScripts({ scripts }: { scripts: CreatorJob["videoScripts"] }) {
-  return (
-    <section className="space-y-2">
-      <h3 className="text-xs font-semibold">Video scripts</h3>
-      <ul className="space-y-2">
-        {scripts.map((host) => (
-          <li key={host.brandName} className="bg-primary/10 space-y-0.5 rounded-2xl p-3">
-            <p className="text-muted-foreground text-[0.6875rem] font-medium">{host.brandName}</p>
-            <p className="text-xs whitespace-pre-line">{host.script}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

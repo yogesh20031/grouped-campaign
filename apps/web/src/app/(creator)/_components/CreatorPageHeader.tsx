@@ -1,5 +1,6 @@
-import { Logout01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, Logout01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 
 import { logoutAction } from "@/app/(auth)/actions";
 import { initialsOf } from "@/helpers";
@@ -10,11 +11,27 @@ import { DemoCreatorSwitcher } from "./DemoCreatorSwitcher";
 
 // Centred title with the account pill on the right, like the top of each screen in Veel's app.
 // A three-column grid rather than an absolute pill, so on a narrow phone the two never overlap.
-export async function CreatorPageHeader({ title }: { title: string }) {
+type CreatorPageHeaderProps = {
+  title: string;
+  // Shows a back button in the left column, for screens opened from a list.
+  backHref?: string;
+};
+
+export async function CreatorPageHeader({ title, backHref }: CreatorPageHeaderProps) {
   const { creator } = await requireCreator();
 
   return (
     <header className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      {backHref && (
+        <Link
+          href={backHref}
+          aria-label="Back"
+          data-testid="back-button"
+          className="border-border/60 bg-card hover:text-foreground text-muted-foreground flex size-9 items-center justify-center justify-self-start rounded-full border transition-colors"
+        >
+          <HugeiconsIcon icon={ArrowLeft01Icon} className="size-5" />
+        </Link>
+      )}
       <h1 className="col-start-2 text-base font-semibold">{title}</h1>
       <div className="border-border/60 bg-card flex items-center gap-0.5 justify-self-end rounded-full border p-0.5">
         {isDemoMode ? (

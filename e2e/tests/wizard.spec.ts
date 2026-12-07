@@ -17,6 +17,13 @@ async function createDraft(page: Page) {
   await page.waitForURL(/\/onboarding\/[0-9a-f-]+\/basics$/);
 }
 
+// The creator's list links each collab to its detail screen, where they accept and upload.
+async function openCollab(page: Page, campaignName: string) {
+  await page.getByRole("link").filter({ hasText: campaignName }).click();
+  await page.waitForURL(/\/creator\/jobs\/[0-9a-f-]+$/);
+  return page.getByTestId("collab-detail");
+}
+
 async function continueTo(page: Page, step: string) {
   await page.getByTestId("wizard-continue").click();
   await page.waitForURL(new RegExp(`/${step}$`));
@@ -184,9 +191,11 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await logOut(page);
   await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
-  const job = page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" });
-  await expect(job).toContainText("Grouped · Brew Lab, Bloom Florist");
-  await expect(job).toContainText("$100/ video");
+  const card = page.getByRole("listitem").filter({ hasText: "Saturday on Main Street" });
+  await expect(card).toContainText("Grouped · Brew Lab, Bloom Florist");
+  await expect(card).toContainText("$100/ video");
+  await expect(card.getByTestId("job-status")).toHaveText("New");
+  const job = await openCollab(page, "Saturday on Main Street");
   await expect(job).toContainText("Start at the counter, end with a sip.");
   await expect(job).toContainText("Show our peonies on the counter.");
   await expect(job.getByTestId("job-status")).toHaveText("New");
@@ -229,6 +238,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await logOut(page);
   await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
+  await openCollab(page, "Saturday on Main Street");
   await expect(job.getByTestId("video-review-status")).toHaveText("Changes requested");
   await expect(job).toContainText("Show the peonies up close.");
   await job.getByTestId("video-file-input").setInputFiles({
@@ -283,6 +293,7 @@ test("a brand builds a grouped campaign, invites a brand, splits the fee and lau
   await logOut(page);
   await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
+  await openCollab(page, "Saturday on Main Street");
   await expect(job.getByTestId("job-status")).toHaveText("Paid");
   await expect(job.getByTestId("video-paid")).toContainText("$92.50");
 });
@@ -380,7 +391,7 @@ test("a brand rejects a video with reasons and the creator sees why", async ({ p
   await logOut(page);
   await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
-  const job = page.getByRole("listitem").filter({ hasText: "Sunday market" });
+  const job = await openCollab(page, "Sunday market");
   await job.getByTestId("accept-job").click();
   await job.getByTestId("video-file-input").setInputFiles({
     name: "market.mp4",
@@ -420,6 +431,7 @@ test("a brand rejects a video with reasons and the creator sees why", async ({ p
   await logOut(page);
   await logInCreator(page, creatorEmail);
   await page.waitForURL("**/creator/jobs");
+  await openCollab(page, "Sunday market");
   await expect(job.getByTestId("job-status")).toHaveText("Video rejected");
   await expect(job.getByTestId("video-rejection")).toContainText(
     "The stall is closed in the video.",

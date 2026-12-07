@@ -57,6 +57,35 @@ describe("creator jobs", () => {
     expect(jobs[0].rewardCents).toBeGreaterThan(0);
   });
 
+  it("opens one job with what the collab detail screen shows", async () => {
+    await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
+    const [job] = await jobsOf(maya.token);
+
+    const { status, body } = await call(app, "GET", `/creator/jobs/${job.id}`, maya.token);
+
+    expect(status).toBe(200);
+    expect(body.job).toMatchObject({
+      id: job.id,
+      promotionType: "IN_STORE_EXPERIENCE",
+      videoRequirement: { campaignVideoType: "LIFESTYLE", videoOrientationType: "PORTRAIT" },
+      usageRights: {
+        contentOwnershipType: "JOINT_OWNERSHIP",
+        businessUsageRightTypes: ["ORGANIC_POSTS"],
+        usageDurationType: "ONE_YEAR",
+      },
+    });
+  });
+
+  it("won't open a job for a creator who wasn't picked", async () => {
+    await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
+    const [job] = await jobsOf(maya.token);
+    const leo = await signUp(app, creatorSignUp({ email: "leo@example.com" }));
+
+    const { status } = await call(app, "GET", `/creator/jobs/${job.id}`, leo.token);
+
+    expect(status).toBe(404);
+  });
+
   it("shows nothing to a creator the brand didn't pick", async () => {
     await call(app, "POST", `/campaigns/${campaignId}/publish`, organizer, validPublish());
     const other = await signUp(app, creatorSignUp({ email: "other@creator.test" }));
