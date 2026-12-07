@@ -19,4 +19,12 @@ export const DEMO_BRANDS = [
   { email: "flex@demo.test", name: "Studio Flex" },
 ];
 
+// The seeded creators the creator app's switcher can act as.
+export const DEMO_CREATORS = [
+  { email: "mirae@demo.test", name: "Mirae" },
+  { email: "maya@demo.test", name: "Maya" },
+  { email: "leo@demo.test", name: "Leo" },
+  { email: "aisha@demo.test", name: "Aisha" },
+];
+
 export const demoBrandNamed = (name: string) => DEMO_BRANDS.find((brand) => brand.name === name);

@@ -1,7 +1,8 @@
 import { creatorJobListResponseSchema } from "@gc/shared";
-import { Card, CardContent } from "@gc/ui";
 
 import { apiFetch } from "@/lib/api";
+
+import { CreatorPageHeader } from "../../_components/CreatorPageHeader";
 
 import { JobCard } from "./_components/JobCard";
 
@@ -11,28 +12,23 @@ export default async function CreatorJobsPage() {
   const uploadsEnabled = result.ok && result.data.uploadsEnabled;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Jobs</h1>
-        <p className="text-muted-foreground text-sm">Campaigns that brands picked you for.</p>
-      </div>
+    <div>
+      <CreatorPageHeader title="My Collabs" />
       {!result.ok && (
         <p className="text-destructive text-sm" role="alert">
           {result.message}
         </p>
       )}
       {result.ok && jobs.length === 0 && (
-        <Card>
-          <CardContent className="space-y-1 p-10 text-center">
-            <p className="font-medium">No jobs yet</p>
-            <p className="text-muted-foreground text-sm">
-              When a brand picks you for a campaign, it shows up here.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="border-border/60 bg-card space-y-1 rounded-3xl border p-8 text-center">
+          <p className="text-sm font-medium">No collabs yet</p>
+          <p className="text-muted-foreground text-xs">
+            When a brand picks you for a campaign, it shows up here.
+          </p>
+        </div>
       )}
       {jobs.length > 0 && (
-        <ul className="space-y-4" aria-label="Your jobs">
+        <ul className="space-y-3" aria-label="Your collabs">
           {jobs.map((job) => (
             <JobCard key={job.id} job={job} uploadsEnabled={uploadsEnabled} />
           ))}

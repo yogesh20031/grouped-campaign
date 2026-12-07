@@ -182,6 +182,8 @@ export const campaignBrandSchema = z.object({
   shareCents: z.number(),
   brief: z.string(),
   suggestedBusinessId: z.string().nullable(),
+  // FREE for an invited brand that hasn't made an account yet.
+  planType: z.string(),
 });
 export type CampaignBrandView = z.infer<typeof campaignBrandSchema>;
 

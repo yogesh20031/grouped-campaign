@@ -14,8 +14,8 @@ test("a brand signs up, lands on Campaigns, logs out and logs back in", async ({
 
 test("a creator signs up and lands on Jobs", async ({ page }) => {
   await signUpCreator(page);
-  await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
-  await expect(page.getByText("No jobs yet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My Collabs" })).toBeVisible();
+  await expect(page.getByText("No collabs yet")).toBeVisible();
 });
 
 test("a creator cannot open brand pages", async ({ page }) => {

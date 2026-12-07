@@ -1,4 +1,10 @@
-import { CampaignBrandRole, CampaignBrandStatus, prisma, RewardPaymentType } from "@gc/db";
+import {
+  BusinessPlanType,
+  CampaignBrandRole,
+  CampaignBrandStatus,
+  prisma,
+  RewardPaymentType,
+} from "@gc/db";
 import type { Prisma } from "@gc/db";
 import {
   campaignDetailSchema,
@@ -139,6 +145,7 @@ export function serializeCampaign(campaign: CampaignWithRelations): CampaignDeta
       shareCents: brand.shareCents,
       brief: brand.brief,
       suggestedBusinessId: brand.suggestedBusinessId,
+      planType: brand.business?.planType ?? BusinessPlanType.FREE,
     })),
     rewards: {
       paymentType: campaign.paymentType === RewardPaymentType.FIXED ? "Fixed" : "Custom",

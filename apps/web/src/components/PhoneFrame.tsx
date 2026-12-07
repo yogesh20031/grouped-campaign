@@ -24,15 +24,21 @@ export function PhoneFrame({
     <div
       data-testid={dataTestId}
       className={cn(
-        "border-foreground/90 bg-background mx-auto flex h-160 w-80 flex-col overflow-hidden rounded-[2.75rem] border-10 shadow-xl",
+        // The bezel is a fixed near-black rather than a theme colour, so it stays a phone in dark screens too.
+        "bg-background mx-auto flex h-160 w-80 flex-col overflow-hidden rounded-[2.75rem] border-10 border-neutral-900 shadow-xl",
         className,
       )}
     >
       <div
         data-slot="notch"
-        className="bg-foreground/90 mx-auto mb-4 h-5 w-24 shrink-0 rounded-b-2xl"
+        className="mx-auto mb-4 h-5 w-24 shrink-0 rounded-b-2xl bg-neutral-900"
       />
-      <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-8", screenClassName)}>
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8",
+          screenClassName,
+        )}
+      >
         {children}
       </div>
       {footer}

@@ -17,6 +17,8 @@ import { stepCopy, stepDefinitions } from "../_lib/steps";
 
 type WizardStepFrameProps = {
   campaign: CampaignDetail;
+  /** The campaign with this step's unsaved edits applied, so the phone preview keeps up with the form. */
+  draft?: CampaignDetail;
   step: WizardStep;
   isGrouped?: boolean;
   save?: () => Promise<SaveResult>;
@@ -26,6 +28,7 @@ type WizardStepFrameProps = {
 
 export function WizardStepFrame({
   campaign,
+  draft = campaign,
   step,
   isGrouped = campaign.basics.isGrouped,
   save,
@@ -107,7 +110,7 @@ export function WizardStepFrame({
       </section>
 
       <aside className="hidden shrink-0 xl:sticky xl:top-24 xl:block">
-        <CampaignPhonePreview campaign={campaign} />
+        <CampaignPhonePreview campaign={draft} />
       </aside>
     </div>
   );

@@ -12,7 +12,7 @@ const BRANDS = [
     name: "Brew Lab",
     category: "Coffee shop",
     location: "Main Street",
-    planType: BusinessPlanType.STARTER,
+    planType: BusinessPlanType.PRO,
   },
   {
     email: "bella@demo.test",
