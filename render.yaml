@@ -5,6 +5,7 @@ services:
     name: grouped-campaign-api
     runtime: node
     plan: free
+    # Singapore keeps the API next to the web app, which Vercel serves from sin1.
     region: singapore
     rootDir: .
     # npx runs the pinned pnpm; the corepack that ships with Node can't start pnpm 12.
