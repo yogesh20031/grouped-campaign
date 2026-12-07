@@ -4,6 +4,7 @@ services:
   - type: web
     name: grouped-campaign-api
     runtime: node
+    # The free plan sleeps when idle, so the first request after a quiet spell is slow.
     plan: free
     # Singapore keeps the API next to the web app, which Vercel serves from sin1.
     region: singapore
