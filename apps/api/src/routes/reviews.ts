@@ -70,11 +70,13 @@ export async function reviewRoutes(
     return { video: await toVideoReview(video, membership, storage) };
   };
 
+  // The review screen's data: the latest version, every brand's decision, and which buttons this brand may use.
   app.get("/videos/:videoId/review", async (request): Promise<{ video: VideoReview }> => {
     const { video, membership } = await context(request);
     return { video: await toVideoReview(video, membership, storage) };
   });
 
+  // Approving comes before paying. Each review step runs in one transaction with its activity log entry.
   app.post("/videos/:videoId/approve", async (request) => {
     const { user, business, video, membership, state } = await context(request);
     if (!state.canApprove) throw conflict("This video can't be approved right now.");
@@ -131,6 +133,7 @@ export async function reviewRoutes(
         },
       });
     });
+    // The creator is paid only once every brand on the campaign has paid for this version.
     await payCreatorIfEveryonePaid(video.id, user.id);
     return respond(video.id, business.id);
   });
