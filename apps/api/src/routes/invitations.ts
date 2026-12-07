@@ -260,6 +260,8 @@ export async function invitationRoutes(app: FastifyInstance) {
     return { invitation: toPreview(invitation, account !== null) };
   });
 
+  // The emailed-link versions of accept and decline. Unlike the preview above, these need the invited
+  // brand to be logged in; they share acceptInvitation / declineInvitation with the in-app routes.
   app.post("/invitations/:token/accept", async (request) => {
     const { token } = tokenParams.parse(request.params);
     const { brief } = acceptInvitationSchema.parse(request.body ?? {});
