@@ -5,6 +5,7 @@ import type { BrandSuggestion } from "@gc/shared";
 
 import { requireBusiness } from "../lib/session";
 
+// How many brands the "Invite Brands" step suggests at most.
 const SUGGESTION_LIMIT = 12;
 
 export async function businessRoutes(app: FastifyInstance) {

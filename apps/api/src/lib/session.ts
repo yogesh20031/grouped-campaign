@@ -38,6 +38,8 @@ export function toSessionUser(user: UserWithProfiles): SessionUser {
   };
 }
 
+// Checks the request's JWT and loads the user fresh from the database, so a deleted account is
+// logged out at once even while its token is still valid.
 export async function requireUser(request: FastifyRequest): Promise<UserWithProfiles> {
   try {
     await request.jwtVerify();

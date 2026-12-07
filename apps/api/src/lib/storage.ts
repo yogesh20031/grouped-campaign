@@ -37,6 +37,8 @@ const signingTimeSeconds = () =>
 const amzDateOf = (seconds: number) =>
   new Date(seconds * 1000).toISOString().replace(/[:-]|\.\d{3}/g, "");
 
+// Storage keys become file paths in local mode, so only lowercase letters, digits and / . _ - are
+// allowed, and ".." is rejected to keep a key from reaching outside the upload folder.
 const SAFE_KEY = /^[a-z0-9][a-z0-9/._-]*$/;
 
 export const isSafeStorageKey = (key: string) => SAFE_KEY.test(key) && !key.includes("..");

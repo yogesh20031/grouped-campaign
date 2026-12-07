@@ -6,6 +6,8 @@ export type ErrorCode =
   | "CONFLICT"
   | "INTERNAL";
 
+// An error that is safe to show to the user. Throw it from any route; the error handler in app.ts
+// sends its status, code and message as-is. `fields` maps form field names to messages.
 export class AppError extends Error {
   constructor(
     readonly status: number,

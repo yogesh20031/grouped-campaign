@@ -13,6 +13,7 @@ export type Mailer = { send: (email: OutgoingEmail) => Promise<void> };
 const RESEND_URL = "https://api.resend.com/emails";
 const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
+// Picks how emails go out: Brevo if its key is set, else Resend, else nowhere (logged only).
 export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
   if (env.BREVO_API_KEY) return brevoMailer(env.BREVO_API_KEY, env.EMAIL_FROM);
   if (env.RESEND_API_KEY) return resendMailer(env.RESEND_API_KEY, env.EMAIL_FROM);

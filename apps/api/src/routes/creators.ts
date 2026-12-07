@@ -13,6 +13,8 @@ const directoryQuery = z.object({
 });
 
 export async function creatorRoutes(app: FastifyInstance) {
+  // The creator directory brands browse. Every filter is optional; results are best rated first,
+  // capped at 60. Only brands can call it.
   app.get("/creators", async (request): Promise<{ creators: CreatorDirectoryItem[] }> => {
     await requireBusiness(request);
     const { search, niche, platform } = directoryQuery.parse(request.query);

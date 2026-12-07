@@ -35,6 +35,8 @@ export type Env = z.infer<typeof envSchema>;
 export const webUrlOf = (env: Env) =>
   (env.WEB_URL ?? env.WEB_ORIGIN.split(",")[0] ?? "").trim().replace(/\/$/, "");
 
+// Reads and checks the environment once at startup. Any problem stops the API from booting, with
+// every bad variable listed, instead of failing later on the first request that needs it.
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {

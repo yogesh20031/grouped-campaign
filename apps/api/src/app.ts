@@ -31,6 +31,8 @@ export async function buildApp(env: Env, dependencies: AppDependencies = {}) {
   });
   await app.register(jwt, { secret: env.JWT_SECRET });
 
+  // One place turns every thrown error into the API's error shape: { error: { code, message, fields? } }.
+  // Zod errors become 400 with per-field messages, AppErrors keep their own status, anything else is a 500.
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof ZodError) {
       const fields = Object.fromEntries(
