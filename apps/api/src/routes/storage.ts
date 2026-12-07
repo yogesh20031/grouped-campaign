@@ -39,6 +39,8 @@ export async function localStorageRoutes(app: FastifyInstance, { local }: { loca
 
     const filePath = local.filePathOf(key);
     await mkdir(path.dirname(filePath), { recursive: true });
+    // Counts bytes as they stream in and stops the upload once it passes MAX_VIDEO_BYTES; a partial
+    // file is deleted in the catch below.
     let received = 0;
     const sizeGuard = new Transform({
       transform(chunk: Buffer, _encoding, callback) {

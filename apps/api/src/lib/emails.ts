@@ -12,6 +12,7 @@ type InvitationEmailInput = {
   link: string;
 };
 
+// Brand and campaign names are typed by users, so they are escaped before going into the HTML email.
 const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")

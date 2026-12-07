@@ -9,6 +9,7 @@ import { AppError, conflict } from "../lib/errors";
 import { hashInvitationToken } from "../lib/invitation-token";
 import { requireUser, toSessionUser } from "../lib/session";
 
+// How long a login lasts before the user has to log in again.
 const TOKEN_TTL = "7d";
 
 export async function authRoutes(app: FastifyInstance) {

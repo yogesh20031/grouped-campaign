@@ -178,6 +178,8 @@ export async function requireCampaignMember(campaignId: string, businessId: stri
   return { campaign, membership };
 }
 
+// Guards the wizard's edit routes: only the organizer brand may change a campaign, and only while it
+// is still a draft.
 export async function requireOrganizerDraft(campaignId: string, businessId: string) {
   const { campaign, membership } = await requireCampaignMember(campaignId, businessId);
   if (membership.role !== CampaignBrandRole.ORGANIZER) {
