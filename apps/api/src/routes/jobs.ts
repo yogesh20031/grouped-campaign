@@ -226,6 +226,8 @@ export async function jobRoutes(
     return { job: await toJob(row, storage), uploadsEnabled: storage !== null };
   });
 
+  // Step 1 of an upload: reserves the next version number and returns a signed link the browser
+  // sends the file to directly. Step 2 is the "complete" route below, called once the file is up.
   app.post("/creator/jobs/:jobId/videos", async (request): Promise<VideoUploadTicket> => {
     const { jobId } = jobParams.parse(request.params);
     const input = startVideoUploadSchema.parse(request.body ?? {});
