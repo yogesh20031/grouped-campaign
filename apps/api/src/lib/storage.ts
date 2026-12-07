@@ -25,6 +25,17 @@ export type LocalStorage = VideoStorage & {
 export type LocalOperation = "upload" | "file";
 
 const LINK_TTL_SECONDS = 60 * 60;
+// Links are signed as of the start of the current 15-minute window, not "now". The same video then gets
+// the same URL for the whole window, so a page that refreshes (the creator phone does every few seconds)
+// doesn't hand the player a new src and restart the video. Each link still has 45+ minutes left.
+const LINK_WINDOW_SECONDS = 15 * 60;
+
+const signingTimeSeconds = () =>
+  Math.floor(Date.now() / 1000 / LINK_WINDOW_SECONDS) * LINK_WINDOW_SECONDS;
+
+// The compact ISO form AWS signing expects, e.g. 20261207T101500Z.
+const amzDateOf = (seconds: number) =>
+  new Date(seconds * 1000).toISOString().replace(/[:-]|\.\d{3}/g, "");
 
 const SAFE_KEY = /^[a-z0-9][a-z0-9/._-]*$/;
 
@@ -74,7 +85,9 @@ function r2Storage(config: R2Config): VideoStorage {
     if (attachmentName) {
       url.searchParams.set("response-content-disposition", attachmentHeader(attachmentName));
     }
-    const signed = await client.sign(new Request(url, { method }), { aws: { signQuery: true } });
+    const signed = await client.sign(new Request(url, { method }), {
+      aws: { signQuery: true, datetime: amzDateOf(signingTimeSeconds()) },
+    });
     return signed.url;
   };
 
@@ -98,7 +111,7 @@ function localStorage(config: LocalConfig): LocalStorage {
       .digest("base64url");
 
   const signedLink = async (operation: LocalOperation, key: string, attachmentName?: string) => {
-    const expires = String(Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS);
+    const expires = String(signingTimeSeconds() + LINK_TTL_SECONDS);
     const query = new URLSearchParams({
       key,
       expires,

@@ -46,6 +46,7 @@ function SubmittedVideo({ video }: { video: JobVideoView }) {
         <VideoPlayer
           src={video.playbackUrl}
           className="aspect-video max-w-md overflow-hidden rounded-xl"
+          hideControls
           dataTestId="submitted-video-player"
         />
       )}
